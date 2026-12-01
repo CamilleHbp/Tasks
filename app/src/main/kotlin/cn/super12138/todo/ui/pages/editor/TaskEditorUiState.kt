@@ -20,7 +20,6 @@ data class TaskEditorUiState(
     val isCompleted: Boolean = false,
     val categoryList: List<String> = emptyList(),
     val shouldAutoFocusContent: Boolean = false,
-    val showExitConfirmDialog: Boolean = false,
     val showDeleteConfirmDialog: Boolean = false,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,

@@ -21,6 +21,7 @@ data class TaskDetailUiState(
     val task: TaskEntity? = null,
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
+    val canRevert: Boolean = false,
     val isSaving: Boolean = false,
     val tagColors: Map<String, Int> = emptyMap()
 )
@@ -56,12 +57,31 @@ class TaskDetailViewModel(
         }
     }
 
-    fun setCompleted(completed: Boolean) = save {
-        if (completed) repository.completeTask(taskId) else repository.restoreTask(taskId)
+    private val changes = mutableListOf<Pair<TaskEntity, TaskEntity>>()
+
+    fun recordEdit(before: TaskEntity, after: TaskEntity?) {
+        if (after == null || before == after) return
+        changes.add(before to after)
+        state.update { it.copy(canRevert = true) }
     }
 
-    fun setSubtaskCompleted(id: String, completed: Boolean) = save {
-        repository.setSubtaskCompleted(taskId, id, completed)
+    private fun change(transform: (TaskEntity) -> TaskEntity) = save {
+        val before = state.value.task ?: return@save
+        val after = transform(before)
+        repository.saveEditorChange(before, after)
+        recordEdit(before, after)
+    }
+
+    fun setCompleted(completed: Boolean) = change { it.copy(isCompleted = completed) }
+
+    fun setSubtaskCompleted(id: String, completed: Boolean) = change { task ->
+        task.copy(subtasks = task.subtasks.map { if (it.id == id) it.copy(isCompleted = completed) else it })
+    }
+
+    fun revertAll() = save {
+        repository.revertEditorChanges(changes.toList())
+        changes.clear()
+        state.update { it.copy(canRevert = false) }
     }
 
     private fun save(write: suspend () -> Unit) {

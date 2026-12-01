@@ -132,7 +132,6 @@ class TagManagementTest {
         runBlocking { tags.save("Home", "Household", purple); tags.delete("Garden") }
         compose.waitUntil(5_000) { editor.uiState.value.tags == listOf("Household") }
         assertEquals("A draft I have not saved", editor.uiState.value.content)
-        instrumentation.runOnMainSync { editor.saveNewTask() }
         compose.waitUntil(5_000) { runBlocking { saved(1).content == "A draft I have not saved" } }
         assertEquals(listOf("Household"), runBlocking { saved(1).taskTags })
         collect.cancel()

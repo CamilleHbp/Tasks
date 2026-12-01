@@ -260,7 +260,7 @@ class TaskCollectionUiTest {
         compose.waitUntil(5_000) { editor.uiState.value.tags == listOf("Home") }
         compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.placeholder_add_todo)))
             .performTextInput("A new Home task")
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(5_000) { saved }
         val created = runBlocking { tasks.getAllTasks().first().first { it.content == "A new Home task" } }
         assertEquals(listOf("Home"), created.taskTags)

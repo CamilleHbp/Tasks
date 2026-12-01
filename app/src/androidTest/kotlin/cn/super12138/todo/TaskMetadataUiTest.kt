@@ -84,8 +84,10 @@ class TaskMetadataUiTest {
         capture("editor")
         compose.onNodeWithTag("editor-include-time").performClick()
         compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
-        compose.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("editor-tags-preview"))).performScrollTo().performClick()
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("editor-tags-preview"))).performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { model.uiState.value.tags == listOf("Work") }
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(10_000) { saved }
         val updated = runBlocking { repo.getAllTasks().first().single { it.id == task.id } }
         assertEquals(listOf("Work"), updated.tags)

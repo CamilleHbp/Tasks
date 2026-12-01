@@ -23,4 +23,5 @@
     <string name="task_select">Sélectionner</string>
     <string name="task_select_accessibility">Sélectionner des tâches</string>
     <string name="task_selection_hint">Touchez les tâches pour les sélectionner.</string>
+    <string name="editor_revert_all">Annuler toutes les modifications</string>
 </resources>

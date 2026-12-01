@@ -4,6 +4,11 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.remember
+import cn.super12138.todo.logic.database.TaskEntity
+import cn.super12138.todo.ui.pages.detail.TaskDetailViewModel
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -34,7 +39,10 @@ fun TopNavigation(
     modifier: Modifier = Modifier,
     backStack: TopLevelBackStack<NavKey>
 ) {
+    // Only the detail route which opened an editor receives its completed edit.
+    val editResults = remember(backStack) { mutableMapOf<VerveDoScreen.Editor.Edit, (TaskEntity?) -> Unit>() }
     fun onBack() {
+        (backStack.backStack.lastOrNull() as? VerveDoScreen.Editor.Edit)?.let(editResults::remove)
         backStack.removeLast()
     }
 
@@ -128,16 +136,23 @@ fun TopNavigation(
                 }
 
                 entry<VerveDoScreen.TaskDetail>(metadata = settingsTransition()) { args ->
+                    val detail: TaskDetailViewModel = koinViewModel { parametersOf(args.taskId) }
                     cn.super12138.todo.ui.pages.detail.TaskDetailPage(
+                        viewModel = detail,
                         taskId = args.taskId,
                         onBack = ::onBack,
-                        onEdit = { backStack.add(VerveDoScreen.Editor.Edit(it)) }
+                        onEdit = { before ->
+                            val route = VerveDoScreen.Editor.Edit(before)
+                            editResults[route] = { after -> detail.recordEdit(before, after) }
+                            backStack.add(route)
+                        }
                     )
                 }
 
                 entry<VerveDoScreen.Editor.Edit>(metadata = editorTransition()) { editorArgs ->
                     TaskEditPage(
                         task = editorArgs.task,
+                        onEdited = { editResults.remove(editorArgs)?.invoke(it) },
                         onNavigateUp = ::onBack
                     )
                 }

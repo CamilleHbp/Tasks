@@ -1,5 +1,10 @@
 package cn.super12138.todo.ui.widget.upcoming
 
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasContentDescription
 
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -56,7 +61,7 @@ class WidgetTaskCreationTest {
             enterTitle()
             scenario.recreate()
             compose.onNode(hasSetTextAction() and hasText(title)).assertExists()
-            save()
+            closeEditor()
             compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
             val task = runBlocking { repository.getAllTasks().first().single { it.content == title } }
             assertEquals("Widget test", task.category)
@@ -68,7 +73,7 @@ class WidgetTaskCreationTest {
     @Test fun savesWithoutCategoryThenCloses() {
         withEditor("") { scenario, _ ->
             enterTitle()
-            save()
+            closeEditor()
             compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
             val task = runBlocking { repository.getAllTasks().first().single { it.content == title } }
             assertEquals("", task.category)
@@ -82,7 +87,7 @@ class WidgetTaskCreationTest {
             runBlocking { settings.setDefaultDueTime(9 * 60 + 15) }
             withEditor("") { scenario, _ ->
                 enterTitle()
-                save()
+                closeEditor()
                 compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
                 val task = runBlocking { repository.getAllTasks().first().single { it.content == title } }
                 assertEquals(555, task.dueTimeMinutes)
@@ -93,13 +98,11 @@ class WidgetTaskCreationTest {
         }
     }
 
-    @Test fun blankTitleStaysOpenAndUnchangedBackCloses() {
-        withEditor("Widget test") { scenario, activity ->
-            save()
-            compose.onNodeWithText(context.getString(R.string.error_no_content_entered)).assertExists()
-            assertFalse(activity.isFinishing)
-            compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
+    @Test fun blankWidgetEditorClosesWithoutCreatingATask() {
+        withEditor("Widget test") { scenario, _ ->
+            closeEditor()
             compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+            assertFalse(runBlocking { repository.getAllTasks().first().any { it.content.isBlank() } })
         }
     }
 
@@ -111,7 +114,8 @@ class WidgetTaskCreationTest {
             }
             enterTitle()
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(context.getString(R.string.editor_find_tag)))
-            compose.onNodeWithContentDescription(context.getString(R.string.editor_find_tag)).performScrollTo().performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.editor_find_tag))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.editor_find_tag)))
                 .performTextReplacement(tag.take(16).uppercase())
             compose.waitUntil(10_000) {
@@ -121,7 +125,7 @@ class WidgetTaskCreationTest {
             scenario.recreate()
             compose.onNode(hasText(tag) and hasAnyAncestor(hasTestTag("editor-tags-options"))).assertIsSelected()
             compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
-            save()
+            closeEditor()
             compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
             val task = runBlocking { repository.getAllTasks().first().single { it.content == title } }
             assertEquals(tag, task.category)
@@ -130,16 +134,23 @@ class WidgetTaskCreationTest {
 
     @Test fun typedCaseVariantReusesExistingTagOnSave() {
         val tag = "Existing ${UUID.randomUUID()}"
-        withEditor("") { scenario, _ ->
+        withEditor("") { scenario, activity ->
             runBlocking { repository.insertTask(TaskEntity(content = seedTitle, category = tag, priority = 0f)) }
             enterTitle()
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(context.getString(R.string.editor_find_tag)))
-            compose.onNodeWithContentDescription(context.getString(R.string.editor_find_tag)).performScrollTo().performClick()
+            compose.runOnIdle {
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(5_000) {
+                ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            }
+            compose.onNode(hasScrollToNodeAction()).performScrollToKey("tags")
+            compose.onNodeWithContentDescription(context.getString(R.string.editor_find_tag))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.editor_find_tag)))
                 .performTextReplacement("  ${tag.uppercase()}  ")
             compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.editor_find_tag))).performImeAction()
             compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
-            save()
+            closeEditor()
             compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
             val task = runBlocking { repository.getAllTasks().first().single { it.content == title } }
             assertEquals(tag, task.category)
@@ -153,14 +164,15 @@ class WidgetTaskCreationTest {
             compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.task_details)))
                 .performTextInput("Bring the drawings\nConfirm the measurements")
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(context.getString(R.string.editor_find_tag)))
-            compose.onNodeWithContentDescription(context.getString(R.string.editor_find_tag)).performScrollTo().performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.editor_find_tag))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.editor_find_tag)))
                 .performTextReplacement("Home")
             compose.onNodeWithText(context.getString(R.string.editor_assign_tag, "Home")).performScrollTo().performClick()
             scenario.recreate()
             compose.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("editor-tags-options"))).assertIsSelected()
             compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
-            save()
+            closeEditor()
             compose.waitUntil(10_000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
             val task = runBlocking { repository.getAllTasks().first().single { it.content == title } }
             assertEquals(listOf("Work", "Home"), task.taskTags)
@@ -174,8 +186,8 @@ class WidgetTaskCreationTest {
             .performTextInput(title)
     }
 
-    private fun save() {
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+    private fun closeEditor() {
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
     }
 
     private fun withEditor(category: String, block: (ActivityScenario<WidgetTaskCreationActivity>, WidgetTaskCreationActivity) -> Unit) {
