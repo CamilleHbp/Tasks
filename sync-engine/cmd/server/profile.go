@@ -21,7 +21,7 @@ func (s *server) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch in.Action {
-	case "get", "edit", "claim", "preview", "pair", "groceries":
+	case "get", "edit":
 	default:
 		problem(w, 400, "invalid_request")
 		return

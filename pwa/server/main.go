@@ -203,7 +203,12 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var response struct {
 		Error string `json:"error"`
 	}
-	if json.Unmarshal([]byte(result), &response) != nil || response.Error != "" {
+	decodeErr := json.Unmarshal([]byte(result), &response)
+	if method == "profile" && decodeErr == nil && response.Error == "handle_taken" {
+		send(w, http.StatusConflict, map[string]string{"error": "handleTaken"})
+		return
+	}
+	if decodeErr != nil || response.Error != "" {
 		fail(w, 503)
 		return
 	}
@@ -405,7 +410,7 @@ type workspaces struct {
 // whose public account the profile service returned.
 func (ws workspaces) loginWorkspace(r *http.Request, code string) (*gateway, int) {
 	code = strings.TrimSpace(code)
-	if g := ws.byCode[hash(code)]; g != nil {
+	if g := ws.byCode[hash(code)]; len(ws.byAccount) == 0 && g != nil {
 		return g, 200
 	}
 	if !ws.primary.allowLoginAttempt() {
@@ -432,7 +437,7 @@ func (ws workspaces) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	selectedAddress := strings.TrimSuffix(r.URL.Query().Get("workspace"), "/")
 	publicLogin := r.URL.Path == "/api/login" && (selectedAddress == "" || g.allowedOrigin(selectedAddress))
-	if publicLogin && len(ws.byCode) > 0 {
+	if publicLogin && (len(ws.byCode) > 0 || len(ws.byAccount) > 0) {
 		if r.Method != http.MethodPost {
 			fail(w, 405)
 			return
@@ -527,8 +532,8 @@ func main() {
 			}
 			ws.byCode[digest] = g
 		}
-	} else if len(ws.byOrigin) > 0 {
-		log.Fatal("multiple workspaces require SYNC_ROUTE_FILE")
+	} else if len(ws.byOrigin) > 0 && os.Getenv("SYNC_ACCOUNT_FILE") == "" {
+		log.Fatal("multiple workspaces require an account routing file")
 	}
 	if file := os.Getenv("SYNC_ACCOUNT_FILE"); file != "" {
 		raw, err := os.ReadFile(file)

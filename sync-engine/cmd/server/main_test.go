@@ -114,7 +114,8 @@ func TestSharedKeyAuthenticatesOnlyLinkedWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer one.db.Close()
-	two, err := newServer(t.TempDir())
+	twoDir := t.TempDir()
+	two, err := newServer(twoDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,6 +131,23 @@ func TestSharedKeyAuthenticatesOnlyLinkedWorkspace(t *testing.T) {
 	}))
 	defer resolver.Close()
 	t.Setenv("SYNC_PROFILE_ORIGIN", resolver.URL)
+	raw, err := os.ReadFile(filepath.Join(twoDir, "access-code.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obsolete string
+	if err = json.Unmarshal(raw, &obsolete); err != nil {
+		t.Fatal(err)
+	}
+	login := httptest.NewRequest("POST", "/api/v1/login", strings.NewReader(`{"code":"`+obsolete+`"}`))
+	login.Header.Set("X-Sync-Namespace", tasks.Namespace)
+	login.Header.Set("Content-Type", "application/json")
+	got := httptest.NewRecorder()
+	two.ServeHTTP(got, login)
+	if got.Code != 401 {
+		t.Fatal("second access code accepted by a linked workspace")
+	}
+
 	for _, tc := range []struct {
 		s    *server
 		want int

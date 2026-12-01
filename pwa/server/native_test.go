@@ -58,6 +58,8 @@ func TestNativeAddressKeepsWorkspacesSeparate(t *testing.T) {
 		_ = json.Unmarshal(w.Body.Bytes(), &out)
 		return w.Code, out
 	}
+	linked := ws.byAccount
+	ws.byAccount = nil // Standalone servers retain their local sign-in.
 	for _, code := range []string{"one", "two"} {
 		status, out := call("login", `{"code":"`+code+`"}`, "")
 		if status != 200 {
@@ -68,6 +70,10 @@ func TestNativeAddressKeepsWorkspacesSeparate(t *testing.T) {
 		if status != 200 || out["server"] != code {
 			t.Fatal("wrong workspace")
 		}
+	}
+	ws.byAccount = linked
+	if status, _ := call("login", `{"code":"two"}`, ""); status != 401 {
+		t.Fatal("hosted workspace accepted a second access code")
 	}
 	status, session := call("login", `{"code":"`+shared+`"}`, "")
 	if status != 200 {

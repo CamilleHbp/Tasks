@@ -46,7 +46,7 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400)
 			return
 		}
-		if len(ws.byCode) > 0 {
+		if len(ws.byCode) > 0 || len(ws.byAccount) > 0 {
 			var status int
 			g, status = ws.loginWorkspace(r, input.Code)
 			if status != 200 {

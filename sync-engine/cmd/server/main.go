@@ -165,7 +165,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		code := strings.TrimSpace(input.Code)
-		if subtle.ConstantTimeCompare([]byte(digest(code)), []byte(s.account.CodeHash)) != 1 {
+		if os.Getenv("SYNC_PROFILE_ORIGIN") != "" {
 			// Reserve the attempt before unlocking for the identity request.
 			s.attempts = append(s.attempts, now)
 			s.mu.Unlock()
@@ -185,6 +185,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					break
 				}
 			}
+		} else if subtle.ConstantTimeCompare([]byte(digest(code)), []byte(s.account.CodeHash)) != 1 {
+			s.attempts = append(s.attempts, now)
+			problem(w, 401, "invalid_code")
+			return
 		}
 		sessions := map[string]session{}
 		for key, value := range s.sessions {
