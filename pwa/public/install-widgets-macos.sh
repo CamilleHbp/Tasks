@@ -7,7 +7,7 @@ set -eu
 
 server="https://download.camille.studio"
 bundle_id="studio.camille.vervetwodo.widgets"
-app_name="VerveTwoDo Widgets.app"
+app_name="Tasks Widgets.app"
 
 case "$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p)" in
   *\"fr*|*" fr"*) french=1 ;;
@@ -52,20 +52,13 @@ new="$work/app/$app_name"
   codesign --verify --deep --strict "$new" 2>/dev/null ||
   fail "The download could not be verified and was not installed." "Le téléchargement n’a pas pu être vérifié et n’a pas été installé."
 
-# Keep an existing copy in /Applications there; otherwise install for this user only.
-if [ -d "/Applications/$app_name" ] && [ -w /Applications ]; then target="/Applications/$app_name"; else
-  mkdir -p "$HOME/Applications"; target="$HOME/Applications/$app_name"; fi
-
 say "Installing Tasks Widgets ${version}…" "Installation de Widgets Tâches ${version}…"
 osascript -e "tell application id \"$bundle_id\" to quit" >/dev/null 2>&1 || true
-for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "$app_name/Contents/MacOS/" >/dev/null || break; sleep 1; done
-pkill -f "$app_name/Contents/MacOS/" 2>/dev/null || true
-if [ -e "$target" ]; then mv "$target" "$work/previous.app"; fi
-if ! ditto "$new" "$target"; then
-  rm -rf "$target"
-  [ -e "$work/previous.app" ] && mv "$work/previous.app" "$target"
+process='(Tasks Widgets|VerveTwoDo Widgets)\.app/Contents/MacOS/VerveTwoDoWidgets'
+for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "$process" >/dev/null || break; sleep 1; done
+pkill -f "$process" 2>/dev/null || true
+target=$("$new/Contents/MacOS/VerveTwoDoWidgets" --install-bundle) ||
   fail "Tasks Widgets could not be installed." "Widgets Tâches n’a pas pu être installé."
-fi
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target"
 for extension in "$target"/Contents/PlugIns/*.appex; do pluginkit -a "$extension" 2>/dev/null || true; done
 open "$target"
