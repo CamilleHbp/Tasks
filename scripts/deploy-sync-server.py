@@ -20,7 +20,9 @@ stage = Path('/srv/homeserver/builds/vervetwodo')
 data = Path('/srv/homeserver/data/vervetwodo')
 data.mkdir(mode=0o700, exist_ok=True)
 def run(*args): subprocess.run(args, cwd=root, check=True)
-run('docker', 'compose', '-f', str(stage/'compose.yaml'), '-p', 'vervetwodo', 'up', '-d', '--build', '--wait')
+profile = stage/'compose.profile.yaml'
+profile.write_text('services:\n  vervetwodo:\n    environment:\n      SYNC_PROFILE_ORIGIN: https://courses.camille.studio\n')
+run('docker', 'compose', '-f', str(stage/'compose.yaml'), '-f', str(profile), '-p', 'vervetwodo', 'up', '-d', '--build', '--wait')
 caddy = root/'Caddyfile'
 content = caddy.read_text()
 domain = 'vervetwodo.195-15-214-30.sslip.io'
