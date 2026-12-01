@@ -87,6 +87,12 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
         reconcile(); call("sync"); reconcile()
     }
 
+    suspend fun profile(request: org.json.JSONObject): org.json.JSONObject = withContext(Dispatchers.IO) {
+        val result = org.json.JSONObject(native.call("profile", request.toString()))
+        if (result.has("error")) throw SyncFailure(result.getString("error"))
+        result
+    }
+
     private fun source(id: String) = SyncSource(id, android.os.Build.MODEL.take(64).ifBlank { "Android" }, "android")
     private fun call(method: String, payload: String = "{}"): SyncState {
         val response = protocolJson.decodeFromString<SyncReply>(native.call(method, payload))

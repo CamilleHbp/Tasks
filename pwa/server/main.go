@@ -178,7 +178,7 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	method := strings.TrimPrefix(r.URL.Path, "/api/")
-	if method != "apply" && method != "check" && method != "state" {
+	if method != "profile" && method != "apply" && method != "check" && method != "state" {
 		fail(w, 404)
 		return
 	}

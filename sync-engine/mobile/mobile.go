@@ -15,9 +15,10 @@ import (
 
 type UpdateListener interface{ OnChange() }
 type Client struct {
-	inner *appclient.Client
-	mu    sync.Mutex
-	stop  context.CancelFunc
+	directory string
+	inner     *appclient.Client
+	mu        sync.Mutex
+	stop      context.CancelFunc
 }
 
 func (c *Client) StartUpdates(listener UpdateListener) {
@@ -65,7 +66,7 @@ func NewClient(directory string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Client{inner: client}, nil
+	return &Client{inner: client, directory: directory}, nil
 }
 func (c *Client) Close() error { c.StopUpdates(); return c.inner.Close() }
 func (c *Client) Call(method, payload string) string {
@@ -73,6 +74,8 @@ func (c *Client) Call(method, payload string) string {
 	defer cancel()
 	var err error
 	switch method {
+	case "profile":
+		return c.profile(ctx, payload)
 	case "state":
 	case "connect":
 		var p struct {

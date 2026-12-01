@@ -40,6 +40,7 @@ fun SyncConnectionDialog(repository: SyncRepository, close: () -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.sync_title)) }, text = {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.sync_description))
+            if (status.state.authenticated) SyncProfileFields(repository)
             if (status.state.authenticated) Text(if (status.state.pending < 0) stringResource(R.string.native_sync_status) else stringResource(R.string.sync_pending_count, status.state.pending))
             feedback?.let { Text(stringResource(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (feedback == null && status.error != null) Text(stringResource(R.string.sync_error), color = MaterialTheme.colorScheme.error)

@@ -199,6 +199,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		problem(w, 401, "sign_in_required")
 		return
 	}
+	if r.URL.Path == "/api/v1/profile" {
+		s.profile(w, r)
+		return
+	}
 	if err := s.flushNative(); err != nil {
 		problem(w, 503, "storage_unavailable")
 		return

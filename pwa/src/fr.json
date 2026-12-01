@@ -384,5 +384,17 @@
   "yearlyMultiple": "Tous les %d ans",
   "syncUrl": "URL de synchronisation",
   "invalidSyncUrl": "Saisissez l’adresse HTTPS du serveur de synchronisation, sans chemin.",
-  "unknownSyncServer": "Ce serveur n’est pas configuré pour cette application web. Vérifiez l’URL ou demandez à l’hébergeur de l’ajouter."
+  "unknownSyncServer": "Ce serveur n’est pas configuré pour cette application web. Vérifiez l’URL ou demandez à l’hébergeur de l’ajouter.",
+  "profileTitle": "Profil de synchronisation",
+  "profileName": "Nom du compte",
+  "profileHandle": "Identifiant unique",
+  "profileSave": "Enregistrer le profil",
+  "profileCreate": "Créer mon profil",
+  "profilePair": "Associer mon compte Courses",
+  "profileCode": "Code à usage unique des paramètres de Courses",
+  "profilePreview": "Vérifier les comptes",
+  "profilePairConfirm": "Associer ces comptes ?",
+  "profileConfirm": "Confirmer l’association",
+  "profileGroceries": "Ouvrir mes listes de courses",
+  "profileError": "Impossible de terminer cette action. Vérifiez l’identifiant ou le code d’association et réessayez."
 }

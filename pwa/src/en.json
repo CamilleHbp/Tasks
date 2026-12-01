@@ -384,5 +384,17 @@
   "yearlyMultiple": "Every %d years",
   "syncUrl": "Sync URL",
   "invalidSyncUrl": "Enter the HTTPS address of your sync server, without a path.",
-  "unknownSyncServer": "This server is not configured on this Tasks web app. Check the URL or ask the host to add it."
+  "unknownSyncServer": "This server is not configured on this Tasks web app. Check the URL or ask the host to add it.",
+  "profileTitle": "Sync profile",
+  "profileName": "Account name",
+  "profileHandle": "Unique handle",
+  "profileSave": "Save profile",
+  "profileCreate": "Create my profile",
+  "profilePair": "Link my Groceries account",
+  "profileCode": "One-time pairing code from Groceries settings",
+  "profilePreview": "Review accounts",
+  "profilePairConfirm": "Link these accounts?",
+  "profileConfirm": "Confirm link",
+  "profileGroceries": "Open my grocery lists",
+  "profileError": "Could not complete the profile request. Check the handle or pairing code and try again."
 }

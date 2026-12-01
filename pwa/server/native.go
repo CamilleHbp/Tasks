@@ -22,7 +22,7 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 	route := strings.TrimPrefix(r.URL.Path, "/api/v1/")
 	login := route == "login"
 	switch route {
-	case "login", "logout", "checkpoint", "sync", "native":
+	case "profile", "login", "logout", "checkpoint", "sync", "native":
 		if r.Method != http.MethodPost || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			fail(w, 405)
 			return

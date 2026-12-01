@@ -1,0 +1,14 @@
+<resources>
+    <string name="profile_title">Profil de synchronisation</string>
+    <string name="profile_name">Nom du compte</string>
+    <string name="profile_handle">Identifiant unique</string>
+    <string name="profile_save">Enregistrer le profil</string>
+    <string name="profile_create">Créer mon profil</string>
+    <string name="profile_pair">Associer mon compte Courses</string>
+    <string name="profile_code">Code à usage unique des paramètres de Courses</string>
+    <string name="profile_preview">Vérifier les comptes</string>
+    <string name="profile_pair_confirm">Associer ces comptes ?</string>
+    <string name="profile_confirm">Confirmer l’association</string>
+    <string name="profile_groceries">Ouvrir mes listes de courses</string>
+    <string name="profile_error">Impossible de terminer cette action. Vérifiez l’identifiant ou le code d’association et réessayez.</string>
+</resources>

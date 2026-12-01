@@ -1,0 +1,14 @@
+<resources>
+    <string name="profile_title">Sync profile</string>
+    <string name="profile_name">Account name</string>
+    <string name="profile_handle">Unique handle</string>
+    <string name="profile_save">Save profile</string>
+    <string name="profile_create">Create my profile</string>
+    <string name="profile_pair">Link my Groceries account</string>
+    <string name="profile_code">One-time pairing code from Groceries settings</string>
+    <string name="profile_preview">Review accounts</string>
+    <string name="profile_pair_confirm">Link these accounts?</string>
+    <string name="profile_confirm">Confirm link</string>
+    <string name="profile_groceries">Open my grocery lists</string>
+    <string name="profile_error">Could not complete the profile request. Check the handle or pairing code and try again.</string>
+</resources>

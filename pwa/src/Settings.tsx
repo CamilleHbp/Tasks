@@ -1,3 +1,4 @@
+import { SyncProfile } from "./SyncProfile";
 import { useEffect, useRef, useState } from "react";
 import {
   Data,
@@ -373,6 +374,7 @@ export function SyncSettings({
       footer={<button onClick={onClose}>{t("close")}</button>}
     >
       <p>{t("syncWebDescription")}</p>
+      {data.connected && <SyncProfile key={data.syncOrigin} t={t} workspace={data.syncOrigin || ""}/>}
       <p className="sync-state">{t(status)}</p>
       <form
         onSubmit={async (e) => {
