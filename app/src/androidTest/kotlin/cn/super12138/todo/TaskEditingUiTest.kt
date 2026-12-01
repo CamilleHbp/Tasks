@@ -82,7 +82,7 @@ class TaskEditingUiTest {
                 }
             }
         }
-        compose.waitUntil(5_000) { model.uiState.value.categoryList.size == 2 }
+        compose.waitUntil(5_000) { model.uiState.value.categoryList.containsAll(listOf("Home", "Work")) }
     }
 
     @Test fun draggingEditorTagsPersistsManualOrderWithoutChangingSelection() {
@@ -123,19 +123,40 @@ class TaskEditingUiTest {
         withTimeout(5_000) { fresh.uiState.first { it.rollover } }
         fresh.setRollover(false)
         fresh.setContentText("Opt out")
-        fresh.saveNewTask()
-        withTimeout(5_000) { fresh.uiState.first { it.isSaved } }
+        withTimeout(5_000) { repo.getAllTasks().first { rows -> rows.any { it.content == "Opt out" } } }
         assertFalse(database.taskDao().getTasksForTagUpdate().first { it.content == "Opt out" }.rollover)
         collect.cancel()
     }
 
-    @Test fun rolloverTogglePersistsAndIsProtectedAsDraft() {
+    @Test fun rolloverAutosavesAndRevertsBeforeClosing() {
         show()
         compose.onNodeWithTag("editor-rollover").performScrollTo().assertIsOff().performClick().assertIsOn()
-        compose.runOnIdle { assertTrue(model.isModified()); model.saveNewTask() }
-        compose.waitUntil(5_000) { model.uiState.value.isSaved }
-        runBlocking { assertTrue(database.taskDao().getTask(sample.id)!!.rollover) }
+        compose.waitUntil(5_000) { runBlocking { database.taskDao().getTask(sample.id)!!.rollover } }
+        compose.onNodeWithText("Revert all").performClick()
+        compose.waitUntil(5_000) { runBlocking { !database.taskDao().getTask(sample.id)!!.rollover } }
+        compose.onNodeWithText("Revert all").assertIsNotEnabled()
         capture("rollover-enabled")
+    }
+
+    @Test fun newTaskKeepsOneIdentityUntilRevertedAndCanBeCreatedAgain() = runBlocking {
+        val repo = TaskRepository(database.taskDao())
+        val fresh = EditorViewModel(null, repo, settings, TagRepository(settings, repo), ConfettiController())
+        store.put("new-task", fresh)
+        suspend fun awaitTitle(title: String) = withTimeout(5_000) {
+            repo.getAllTasks().first { rows -> rows.any { it.content == title } }.single { it.content == title }
+        }
+        fresh.setContentText("First title")
+        val created = awaitTitle("First title")
+        fresh.setContentText("Second title")
+        assertEquals(created.id, awaitTitle("Second title").id)
+        fresh.revertAll()
+        withTimeout(5_000) { repo.getAllTasks().first { rows -> rows.none { it.id == created.id } } }
+        fresh.setContentText("Final title")
+        val finalTask = awaitTitle("Final title")
+        assertNotEquals(created.syncId, finalTask.syncId)
+        val reopened = EditorViewModel(finalTask, repo, settings, TagRepository(settings, repo), ConfettiController())
+        store.put("reopened-task", reopened)
+        assertFalse(reopened.isModified())
     }
 
     @Test fun rolloverFrenchDarkLarge() {
@@ -179,7 +200,7 @@ class TaskEditingUiTest {
         compose.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("editor-priority"))
         capture("editor-metadata")
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(5_000) { saved }
         val updated = runBlocking { database.taskDao().getTask(sample.id)!! }
         assertEquals(listOf("Work"), updated.tags)
@@ -212,8 +233,8 @@ class TaskEditingUiTest {
         capture("date-time-fr-dark-large")
     }
 
-    @Test fun keyboardKeepsComposerAndSaveVisibleAfterRepeatedEntry() {
-        model.addSubtasks((1..12).joinToString("\n") { "Existing step $it" })
+    @Test fun keyboardKeepsComposerAndRevertVisibleAfterRepeatedEntry() {
+        model.addSubtasks((1..12).joinToString("\n") { "Existing step $it" }, pastedList = true)
         val french = InstrumentationRegistry.getArguments().getString("testLocale") == "fr"
         show(frenchDark = french, realKeyboard = true)
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("subtask-composer"))
@@ -224,7 +245,7 @@ class TaskEditingUiTest {
         composer.performTextInput("Second new step")
         composer.performImeAction()
         composer.assertIsFocused().assertIsDisplayed()
-        compose.onNodeWithContentDescription(if (french) "Enregistrer" else context.getString(R.string.action_save)).assertIsDisplayed()
+        compose.onNodeWithText(if (french) "Annuler toutes les modifications" else "Revert all").assertIsDisplayed()
         capture("editor-keyboard")
         compose.runOnIdle { assertEquals(14, model.uiState.value.subtasks.size) }
     }
@@ -234,12 +255,12 @@ class TaskEditingUiTest {
         compose.onAllNodes(isToggleable() and !hasTestTag("editor-rollover")).assertCountEquals(0)
         val title = compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.placeholder_add_todo)))
         title.performTextClearance()
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         title.assertIsFocused()
         compose.runOnIdle { assertFalse(model.uiState.value.isCompleted); assertFalse(saved) }
         title.performTextReplacement("review the revised household budget")
         compose.onNodeWithTag("subtask-composer").performScrollTo().performTextInput("Include the final receipt")
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(5_000) { saved }
         val updated = runBlocking { database.taskDao().getTask(sample.id)!! }
         assertFalse(updated.isCompleted)
@@ -253,8 +274,8 @@ class TaskEditingUiTest {
         model.setCompleted(true)
         model.setDetailsText("New information for the completed task")
         show(task = completed)
-        compose.onAllNodes(isToggleable()).assertCountEquals(0)
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).assertIsDisplayed().performClick()
+        compose.onAllNodes(isToggleable() and !hasTestTag("editor-rollover")).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).assertIsDisplayed().performClick()
         compose.waitUntil(5_000) { saved }
         val updated = runBlocking { database.taskDao().getTask(sample.id)!! }
         assertTrue(updated.isCompleted)
@@ -298,7 +319,7 @@ class TaskEditingUiTest {
         compose.waitUntil(5_000) { model.uiState.value.subtasks.size == 2 }
         compose.runOnIdle { assertEquals("Check recurring charges", model.uiState.value.subtasks.first().content) }
         composer.performScrollTo().performTextInput("Keep this unfinished input")
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(5_000) { saved }
         val updated = runBlocking { database.taskDao().getTask(sample.id)!! }
         assertEquals(listOf("Check recurring charges", "Review savings goals", "Keep this unfinished input"), updated.subtasks.map { it.content })
@@ -320,7 +341,7 @@ class TaskEditingUiTest {
         compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.placeholder_add_todo)))
             .performScrollTo().performTextClearance()
         compose.onNodeWithTag("editor-recurrence").performScrollTo()
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.placeholder_add_todo)))
             .assertIsDisplayed().assertIsFocused()
         compose.onNodeWithText(context.getString(R.string.error_no_content_entered)).assertIsDisplayed()

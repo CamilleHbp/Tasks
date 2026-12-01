@@ -109,6 +109,19 @@ class TaskDetailUiTest {
         compose.waitUntil(5_000) { !saved().isCompleted }
     }
 
+    @Test fun revertAllRestoresDetailAndEditorChangesTogether() {
+        showDetail()
+        compose.onNodeWithTag("task-detail-status").performScrollTo().performClick()
+        compose.waitUntil(5_000) { saved().isCompleted && !detail.uiState.value.isSaving }
+        val before = saved()
+        val after = before.copy(details = "Updated notes")
+        runBlocking { repository.saveEditorChange(before, after) }
+        compose.runOnIdle { detail.recordEdit(before, after) }
+        compose.onNodeWithText(context.getString(R.string.editor_revert_all)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { saved().let { !it.isCompleted && it.details == sample.details } }
+        compose.onNodeWithText(context.getString(R.string.editor_revert_all)).assertDoesNotExist()
+    }
+
     @Test fun markdownDetailsRenderAndKeepSourceForEditing() {
         val source = "# Planting plan\n\nUse **native flowers** and *herbs*.\n\n- Buy seeds\n- Prepare soil\n\n`garden.txt`"
         runBlocking { repository.updateTask(sample.copy(details = source)) }
@@ -129,6 +142,7 @@ class TaskDetailUiTest {
     @Test fun markdownEditorShowsAndSavesRawSource() {
         val source = "# Plan\n\n**Keep this formatting**"
         val task = sample.copy(details = source)
+        runBlocking { repository.insertTask(task) }
         val model = EditorViewModel(task, repository, settings, tags, ConfettiController())
         store.put("editor", model)
         var didSave = false
@@ -137,7 +151,7 @@ class TaskDetailUiTest {
         } }
         val replacement = "# Updated plan\n\n- **Native flowers**\n- Herbs\n\n[Guide](https://example.com)"
         compose.onNode(hasText(source) and hasSetTextAction()).performScrollTo().performTextReplacement(replacement)
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(5_000) { didSave }
         assertEquals(replacement, saved().details)
     }
@@ -155,15 +169,17 @@ class TaskDetailUiTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(context.getString(R.string.task_subtask_label, 2)))
         compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_label, 2))
             .performScrollTo().performTextReplacement("Choose spring bulbs")
-        compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_remove, 3))
-            .performScrollTo().performClick()
+        compose.runOnIdle { keyboard?.hide() }
+        val remove = hasContentDescription(context.getString(R.string.task_subtask_remove, 3))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(remove)
+        compose.onNode(remove).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("subtask-composer"))
         compose.onNodeWithTag("subtask-composer").performScrollTo().performTextInput("Water the new beds")
         compose.onNodeWithTag("subtask-composer").performImeAction()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(context.getString(R.string.task_subtask_label, 1)))
         compose.runOnIdle { keyboard?.hide() }
         capture("editor-checklist")
-        compose.onNodeWithContentDescription(context.getString(R.string.action_save)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
         compose.waitUntil(5_000) { saved }
         val result = saved()
         assertEquals(listOf("Measure the planting beds", "Choose spring bulbs", "Water the new beds"), result.subtasks.map { it.content })

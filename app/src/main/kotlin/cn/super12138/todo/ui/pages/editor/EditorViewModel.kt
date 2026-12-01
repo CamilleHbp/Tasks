@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 
 class EditorViewModel(
@@ -61,7 +63,35 @@ class EditorViewModel(
     private var creationDefaultsApplied = false
     private var creationState = initialState
 
+    private val writes = Channel<Unit>(Channel.CONFLATED)
+    var persisted = initialTask
+        private set
+    private var composerId = java.util.UUID.randomUUID().toString()
+    private var deleting = false
+
+    private fun edit(change: (TaskEditorUiState) -> TaskEditorUiState) {
+        localUiState.update { change(it).copy(saveFailed = false) }
+        writes.trySend(Unit)
+    }
+
     init {
+        viewModelScope.launch {
+            for (signal in writes) {
+                // Coalesce typing before waking Room, sync and the launcher widgets.
+                if (!localUiState.value.isSaving) delay(180)
+                writes.tryReceive()
+                val state = localUiState.value
+                try {
+                    persist(state)
+                    if (state.isSaving) localUiState.update { it.copy(isSaved = true) }
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (_: Exception) {
+                    deleting = false
+                    localUiState.update { it.copy(isSaving = false, saveFailed = true) }
+                }
+            }
+        }
         viewModelScope.launch {
             tagRepository.changes.collect { change ->
                 fun TaskEditorUiState.updatedTags() = copy(
@@ -86,49 +116,53 @@ class EditorViewModel(
             creationState = initialState.copy(rollover = rollover, tags = state.tags, dueDateMillis = state.dueDateMillis,
                 dueTimeMinutes = state.dueTimeMinutes)
             localUiState.value = state
+            if (isModified()) writes.trySend(Unit)
         }
     }
 
-    fun setContentText(content: String) = localUiState.update { it.copy(content = content) }
-    fun setDetailsText(details: String) = localUiState.update { it.copy(details = details) }
-    fun addSubtask() = localUiState.update {
+    fun setContentText(content: String) = edit { it.copy(content = content) }
+    fun setDetailsText(details: String) = edit { it.copy(details = details) }
+    fun addSubtask() = edit {
         it.copy(subtasks = it.subtasks + cn.super12138.todo.logic.database.Subtask(content = ""))
     }
-    fun setSubtaskDraft(text: String) = localUiState.update { it.copy(subtaskDraft = text) }
+    fun setSubtaskDraft(text: String) = edit { it.copy(subtaskDraft = text) }
 
     fun addSubtasks(text: String = localUiState.value.subtaskDraft, pastedList: Boolean = false): List<Subtask> {
         val contents = if (pastedList) subtaskLines(text) else listOf(text.trim()).filter { it.isNotEmpty() }
-        val added = contents.map { Subtask(content = it) }
-        if (added.isNotEmpty()) localUiState.update {
-            it.copy(subtasks = it.subtasks + added, subtaskDraft = "")
+        val added = contents.mapIndexed { index, text ->
+            if (index == 0) Subtask(id = composerId, content = text) else Subtask(content = text)
+        }
+        if (added.isNotEmpty()) {
+            composerId = java.util.UUID.randomUUID().toString()
+            edit { it.copy(subtasks = it.subtasks + added, subtaskDraft = "") }
         }
         return added
     }
 
-    fun undoAddedSubtasks(ids: Set<String>) = localUiState.update { state ->
+    fun undoAddedSubtasks(ids: Set<String>) = edit { state ->
         state.copy(subtasks = state.subtasks.filterNot { it.id in ids })
     }
 
-    fun restoreSubtask(item: Subtask, index: Int) = localUiState.update { state ->
+    fun restoreSubtask(item: Subtask, index: Int) = edit { state ->
         if (state.subtasks.any { it.id == item.id }) state
         else state.copy(subtasks = state.subtasks.toMutableList().apply { add(index.coerceIn(0, size), item) })
     }
-    fun updateSubtask(id: String, content: String) = localUiState.update { state ->
+    fun updateSubtask(id: String, content: String) = edit { state ->
         state.copy(subtasks = state.subtasks.map { if (it.id == id) it.copy(content = content) else it })
     }
-    fun setSubtaskCompleted(id: String, completed: Boolean) = localUiState.update { state ->
+    fun setSubtaskCompleted(id: String, completed: Boolean) = edit { state ->
         state.copy(subtasks = state.subtasks.map { if (it.id == id) it.copy(isCompleted = completed) else it })
     }
-    fun removeSubtask(id: String) = localUiState.update { state ->
+    fun removeSubtask(id: String) = edit { state ->
         state.copy(subtasks = state.subtasks.filterNot { it.id == id })
     }
-    fun setCategoryText(category: String) = localUiState.update { it.copy(category = category) }
+    fun setCategoryText(category: String) = edit { it.copy(category = category) }
     fun addTag(input: String = localUiState.value.category) {
         val tag = resolveTag(input, uiState.value.categoryList + localUiState.value.tags)
         if (tag.isBlank()) return
-        localUiState.update { it.copy(tags = (it.tags + tag).distinct(), category = "") }
+        edit { it.copy(tags = (it.tags + tag).distinct(), category = "") }
     }
-    fun removeTag(tag: String) = localUiState.update { it.copy(tags = it.tags - tag) }
+    fun removeTag(tag: String) = edit { it.copy(tags = it.tags - tag) }
     fun reorderTags(order: List<String>) {
         viewModelScope.launch {
             try {
@@ -140,32 +174,32 @@ class EditorViewModel(
             }
         }
     }
-    fun setPriority(priority: Priority) = localUiState.update { it.copy(priority = priority) }
-    fun setDueDate(date: Long?) = localUiState.update {
+    fun setPriority(priority: Priority) = edit { it.copy(priority = priority) }
+    fun setDueDate(date: Long?) = edit {
         val time = if (date == null) null else if (it.dueDateMillis == null) uiState.value.defaultDueTimeMinutes else it.dueTimeMinutes
         it.copy(dueDateMillis = date?.let { day -> dueTimestamp(day, time) }, dueTimeMinutes = time,
             recurrence = it.recurrence.withDueDate(it.dueDateMillis, date))
     }
-    fun setRollover(value: Boolean) = localUiState.update { it.copy(rollover = value) }
-    fun setRecurrence(recurrence: cn.super12138.todo.logic.TaskRecurrence?) = localUiState.update { it.copy(recurrence = recurrence) }
-    fun setDueTime(minutes: Int?) = localUiState.update {
+    fun setRollover(value: Boolean) = edit { it.copy(rollover = value) }
+    fun setRecurrence(recurrence: cn.super12138.todo.logic.TaskRecurrence?) = edit { it.copy(recurrence = recurrence) }
+    fun setDueTime(minutes: Int?) = edit {
         require(minutes == null || minutes in 0..1439)
         it.copy(dueTimeMinutes = if (it.dueDateMillis == null) null else minutes,
             dueDateMillis = it.dueDateMillis?.let { date -> dueTimestamp(date, minutes) })
     }
 
-    fun setSchedule(dateMillis: Long?, minutes: Int?) = localUiState.update {
+    fun setSchedule(dateMillis: Long?, minutes: Int?) = edit {
         require(minutes == null || minutes in 0..1439)
         val time = minutes.takeIf { dateMillis != null }
         it.copy(dueDateMillis = dateMillis?.let { day -> dueTimestamp(day, time) },
             dueTimeMinutes = time, recurrence = it.recurrence.withDueDate(it.dueDateMillis, dateMillis))
     }
-    fun setCompleted(completed: Boolean) = localUiState.update { it.copy(isCompleted = completed) }
+    fun setCompleted(completed: Boolean) = edit { it.copy(isCompleted = completed) }
 
     fun isModified(): Boolean {
         val state = localUiState.value
         val initial = if (initialTask == null) creationState else initialState
-        return state.content.trim() != initial.content || state.details != initial.details ||
+        return state.content != initial.content || state.details != initial.details ||
             state.tags != initial.tags || state.category.isNotBlank() || state.priority != initial.priority ||
             state.isCompleted != initial.isCompleted || state.dueDateMillis != initial.dueDateMillis ||
             state.dueTimeMinutes != initial.dueTimeMinutes || state.subtasks != initial.subtasks ||
@@ -173,53 +207,53 @@ class EditorViewModel(
     }
 
     fun showDeleteConfirmDialog() = localUiState.update { it.copy(showDeleteConfirmDialog = true) }
-    fun showExitConfirmDialog() = localUiState.update { it.copy(showExitConfirmDialog = true) }
     fun hideDeleteConfirmDialog() = localUiState.update { it.copy(showDeleteConfirmDialog = false) }
-    fun hideExitConfirmDialog() = localUiState.update { it.copy(showExitConfirmDialog = false) }
 
-    fun saveNewTask() {
-        if (localUiState.value.isSaving || localUiState.value.isSaved || localUiState.value.content.isBlank()) return
-        addSubtasks()
-        if (!isModified()) {
-            localUiState.update { it.copy(isSaved = true) }
+    fun revertAll() {
+        val baseline = if (initialTask == null) creationState else initialState
+        edit { baseline }
+    }
+
+    fun retry() = edit { it }
+
+    fun finishEditing() {
+        if (localUiState.value.isSaving) return
+        localUiState.update { it.copy(isSaving = true, saveFailed = false) }
+        writes.trySend(Unit)
+    }
+
+    private suspend fun persist(state: TaskEditorUiState) {
+        val previous = persisted
+        if (deleting || initialTask == null && state.content.isBlank() && !isModified()) {
+            if (previous != null) persisted = taskRepository.saveEditorChange(previous, null)
             return
         }
-        val state = localUiState.value
-        val trimmedContent = state.content.trim()
-        val content = if (state.content == initialState.content) state.content else {
-            val firstCharacterEnd = trimmedContent.offsetByCodePoints(0, 1)
-            trimmedContent.substring(0, firstCharacterEnd).uppercase(Locale.ROOT) +
-                trimmedContent.substring(firstCharacterEnd)
-        }
-        localUiState.update { it.copy(isSaving = true, saveFailed = false) }
-        viewModelScope.launch {
-            try {
-                val catalog = tagRepository.tags.first()
-                val tags = (state.tags + state.category).map { resolveTag(it, catalog + state.tags) }
-                    .filter { it.isNotBlank() }.distinct()
-                settingsRepository.ensureTagColors(catalog + tags)
-                taskRepository.insertTask(TaskEntity(
-                    content = content, details = state.details, tags = tags,
-                    subtasks = state.subtasks.filter { it.content.isNotBlank() }.map { it.copy(content = it.content.trim()) },
-                    category = tags.firstOrNull().orEmpty(), isCompleted = state.isCompleted,
-                    priority = state.priority.value, dueDateMillis = state.dueDateMillis,
-                    dueTimeMinutes = state.dueTimeMinutes, id = initialTask?.id ?: 0,
-                    createdAtMillis = initialTask?.createdAtMillis,
-                    rollover = state.rollover,
-                    recurrence = state.recurrence?.encode(), recurrenceParentId = initialTask?.recurrenceParentId
-                ))
-                localUiState.update { it.copy(isSaving = false, isSaved = true, isCompleted = state.isCompleted) }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (_: Exception) {
-                localUiState.update { it.copy(isSaving = false, saveFailed = true) }
-            }
-        }
+        if (state.content.isBlank()) return
+        if (initialTask != null && previous == initialTask && !isModified()) return
+        val title = if (state.content == initialState.content) state.content else
+            state.content.trim().replaceFirstChar { it.uppercase(Locale.ROOT) }
+        val tags = state.tags
+        val completedEntries = if (state.subtasks == initialState.subtasks) state.subtasks else
+            state.subtasks.filter { it.content.isNotBlank() }.map { it.copy(content = it.content.trim()) }
+        val entry = state.subtaskDraft.trim().takeIf { it.isNotEmpty() }?.let { Subtask(id = composerId, content = it) }
+        val steps = completedEntries + listOfNotNull(entry)
+        val next = (previous ?: TaskEntity(content = title, priority = state.priority.value,
+            createdAtMillis = System.currentTimeMillis())).copy(content = title, details = state.details,
+            tags = if (tags == initialTask?.taskTags) initialTask.tags else tags,
+            category = if (tags == initialTask?.taskTags) initialTask.category else tags.firstOrNull().orEmpty(),
+            subtasks = steps,
+            priority = state.priority.value, dueDateMillis = state.dueDateMillis, dueTimeMinutes = state.dueTimeMinutes,
+            rollover = state.rollover, recurrence = state.recurrence?.encode(), isCompleted = state.isCompleted)
+        if (next == previous) return
+        if (previous?.taskTags != tags) settingsRepository.ensureTagColors(tagRepository.tags.first() + tags)
+        val saved = checkNotNull(taskRepository.saveEditorChange(previous, next))
+        // Retain the editor's last values as the merge base for subsequent local changes.
+        persisted = next.copy(id = saved.id, timeZone = saved.timeZone, calendarDate = saved.calendarDate)
     }
 
     fun deleteTask() {
-        if (initialTask == null) return
-        viewModelScope.launch { taskRepository.deleteTask(initialTask) }
+        deleting = true
+        finishEditing()
     }
 
     fun setConfettiVisibility(visible: Boolean) = confettiController.setVisibility(visible)

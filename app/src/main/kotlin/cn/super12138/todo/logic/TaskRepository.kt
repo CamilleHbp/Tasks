@@ -23,6 +23,17 @@ class TaskRepository(
         onTasksChanged()
     }
 
+    suspend fun saveEditorChange(previous: TaskEntity?, next: TaskEntity?): TaskEntity? {
+        val saved = taskDao.saveEditorChange(previous, next)
+        onTasksChanged()
+        return saved
+    }
+
+    suspend fun revertEditorChanges(changes: List<Pair<TaskEntity, TaskEntity>>) {
+        taskDao.revertEditorChanges(changes)
+        onTasksChanged()
+    }
+
     fun getAllTasks(): Flow<List<TaskEntity>> = taskDao.getAll()
 
     fun observeTask(taskId: Int): Flow<TaskEntity?> = taskDao.observeTask(taskId)

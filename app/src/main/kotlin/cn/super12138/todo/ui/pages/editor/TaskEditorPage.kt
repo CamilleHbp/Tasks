@@ -18,10 +18,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
@@ -56,8 +53,12 @@ fun SharedTransitionScope.TaskAddPage(
 fun SharedTransitionScope.TaskEditPage(
     modifier: Modifier = Modifier,
     task: TaskEntity,
-    onNavigateUp: () -> Unit
+    onNavigateUp: () -> Unit,
+    onEdited: (TaskEntity?) -> Unit = {},
+    viewModel: EditorViewModel = koinViewModel { parametersOf(task) }
 ) = TaskEditorPage(
+    viewModel = viewModel,
+    onSaved = { onEdited(viewModel.persisted); onNavigateUp() },
     task = task,
     modifier = modifier
         .sharedBounds(
@@ -87,31 +88,29 @@ fun TaskEditorPage(
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.overview_retry)
     val saveError = stringResource(R.string.error_task_save)
     val tagOrderError = stringResource(R.string.tag_change_failed)
     val undoLabel = stringResource(R.string.widget_undo)
     val removedLabel = stringResource(R.string.editor_subtask_removed)
     val pastedLabel = stringResource(R.string.editor_subtasks_added)
-    val saveLabel = stringResource(R.string.action_save)
+    var abandonFailed by rememberSaveable { mutableStateOf(false) }
     var validate by rememberSaveable { mutableStateOf(false) }
     var moreExpanded by remember { mutableStateOf(false) }
     var notesVisible by rememberSaveable { mutableStateOf(uiState.details.isNotBlank()) }
     var notesExpanded by rememberSaveable { mutableStateOf(false) }
 
-    fun navigateUpIfUnchanged() {
+    fun closeEditor() {
         if (uiState.isSaving) return
-        if (viewModel.isModified()) viewModel.showExitConfirmDialog() else onNavigateUp()
-    }
-
-    fun saveTask() {
-        validate = true
-        if (uiState.content.isBlank()) {
+        if (uiState.saveFailed) { abandonFailed = true; return }
+        if (uiState.content.isBlank() && (task != null || viewModel.isModified())) {
+            validate = true
             scope.launch {
                 listState.scrollToItem(0)
                 focusRequester.requestFocus()
                 keyboard?.show()
             }
-        } else viewModel.saveNewTask()
+        } else viewModel.finishEditing()
     }
 
     fun addSteps(text: String = uiState.subtaskDraft, pastedList: Boolean = false) {
@@ -140,12 +139,15 @@ fun TaskEditorPage(
         }
     }
     LaunchedEffect(uiState.saveFailed) {
-        if (uiState.saveFailed) snackbarHostState.showSnackbar(saveError)
+        if (uiState.saveFailed && snackbarHostState.showSnackbar(saveError, retryLabel,
+                duration = SnackbarDuration.Indefinite, withDismissAction = true) == SnackbarResult.ActionPerformed) {
+            viewModel.retry()
+        }
     }
     LaunchedEffect(viewModel, tagOrderError) {
         viewModel.tagOrderErrors.collect { snackbarHostState.showSnackbar(tagOrderError) }
     }
-    BackHandler(onBack = ::navigateUpIfUnchanged)
+    BackHandler(onBack = ::closeEditor)
 
     Scaffold(
         modifier = modifier.imePadding(),
@@ -153,7 +155,7 @@ fun TaskEditorPage(
             TopAppBar(
                 title = { Text(stringResource(if (task == null) R.string.action_add_task else R.string.title_edit_task)) },
                 navigationIcon = {
-                    IconButton(onClick = ::navigateUpIfUnchanged, enabled = !uiState.isSaving) {
+                    IconButton(onClick = ::closeEditor, enabled = !uiState.isSaving) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
                     }
                 },
@@ -178,12 +180,15 @@ fun TaskEditorPage(
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
                     Box(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Button(
-                            enabled = !uiState.isSaving,
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
-                            onClick = { saveTask() }
-                        ) { Text(if (uiState.isSaving) stringResource(R.string.action_saving) else saveLabel, textAlign = TextAlign.Center) }
+                        TextButton(
+                            enabled = !uiState.isSaving && viewModel.isModified(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            onClick = {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                validate = false
+                                viewModel.revertAll()
+                            }
+                        ) { Text(stringResource(R.string.editor_revert_all)) }
                     }
                 }
             }
@@ -301,15 +306,14 @@ fun TaskEditorPage(
         }
     }
     ConfirmDialog(
-        visible = uiState.showExitConfirmDialog, iconRes = R.drawable.ic_undo,
+        visible = abandonFailed, iconRes = R.drawable.ic_undo,
         text = stringResource(R.string.tip_discard_changes),
-        onConfirm = { viewModel.hideExitConfirmDialog(); onNavigateUp() },
-        onDismiss = viewModel::hideExitConfirmDialog
+        onConfirm = { abandonFailed = false; onNavigateUp() }, onDismiss = { abandonFailed = false }
     )
     ConfirmDialog(
         visible = uiState.showDeleteConfirmDialog, iconRes = R.drawable.ic_delete,
         text = stringResource(R.string.tip_delete_task, 1),
-        onConfirm = { viewModel.deleteTask(); onNavigateUp() },
+        onConfirm = { viewModel.deleteTask() },
         onDismiss = viewModel::hideDeleteConfirmDialog
     )
 }

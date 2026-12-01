@@ -54,12 +54,51 @@ interface TaskDao {
     suspend fun nextFor(taskId: Int): TaskEntity?
 
     @Transaction
-    suspend fun saveWithRecurrence(task: TaskEntity) {
+    suspend fun saveWithRecurrence(task: TaskEntity): TaskEntity {
         val previous = if (task.id != 0) getTaskRow(task.id) else null
         val id = insert(task).toInt()
-        val saved = getTask(id) ?: return
+        val saved = checkNotNull(getTask(id))
         if (saved.isCompleted && previous?.isCompleted != true) createNext(saved)
         if (!saved.isCompleted && previous?.isCompleted == true) removeUntouchedNext(previous)
+        return saved
+    }
+
+    @Transaction
+    suspend fun saveEditorChange(previous: TaskEntity?, next: TaskEntity?): TaskEntity? {
+        val current = previous?.let { checkNotNull(getTask(it.id)) }
+        if (next == null) {
+            if (current != null) {
+                check(current == previous)
+                delete(current)
+            }
+            return null
+        }
+        if (previous == null || current == null) return saveWithRecurrence(next)
+        // Apply only fields touched by this editor. An overlapping concurrent edit needs review.
+        fun <T> merge(old: T, edited: T, live: T): T {
+            if (old == edited) return live
+            check(live == old || live == edited)
+            return edited
+        }
+        val tags = merge(previous.taskTags, next.taskTags, current.taskTags)
+        val schedule = merge(Triple(previous.dueDateMillis, previous.dueTimeMinutes, previous.recurrence),
+            Triple(next.dueDateMillis, next.dueTimeMinutes, next.recurrence),
+            Triple(current.dueDateMillis, current.dueTimeMinutes, current.recurrence))
+        val merged = current.copy(content = merge(previous.content, next.content, current.content),
+            details = merge(previous.details, next.details, current.details),
+            subtasks = merge(previous.subtasks, next.subtasks, current.subtasks),
+            category = if (tags == current.taskTags) current.category else tags.firstOrNull().orEmpty(),
+            tags = if (tags == current.taskTags) current.tags else tags,
+            priority = merge(previous.priority, next.priority, current.priority),
+            isCompleted = merge(previous.isCompleted, next.isCompleted, current.isCompleted),
+            rollover = merge(previous.rollover, next.rollover, current.rollover),
+            dueDateMillis = schedule.first, dueTimeMinutes = schedule.second, recurrence = schedule.third)
+        return if (merged == current) current else saveWithRecurrence(merged)
+    }
+
+    @Transaction
+    suspend fun revertEditorChanges(changes: List<Pair<TaskEntity, TaskEntity>>) {
+        for ((before, after) in changes.asReversed()) saveEditorChange(after, before)
     }
 
     suspend fun createNext(task: TaskEntity) {

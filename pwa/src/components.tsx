@@ -620,46 +620,94 @@ export function TaskModal({
   const [active, setActive] = useState<FieldName | "new" | null>(
     task.createdAt ? null : "new",
   );
-  const [base, setBase] = useState(task),
-    [draft, setDraft] = useState(task);
-  const [error, setError] = useState(""),
-    [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState(task);
+  const [error, setError] = useState("");
+  const [closing, setClosing] = useState(false);
   const [discard, setDiscard] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const stepFocus = useRef<string | null>(null);
   const trigger = useRef<FieldName | null>(null);
-  const latest = data.tasks.find((n) => n.id === task.id) || base;
   const inputStart = useRef(task);
+  const opening = useRef(task);
+  const committed = useRef(task);
+  const touched = useRef(false);
+  const desired = useRef(task);
+  const writer = useRef(Promise.resolve(true));
+  const unsaved = useRef(false);
+  useEffect(() => {
+    const guard = (event: BeforeUnloadEvent) => {
+      if (unsaved.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
   const creating = active === "new";
   const [stepText, setStepText] = useState("");
   const [stepChecked, setStepChecked] = useState(false);
+  const [entryId, setEntryId] = useState(uuid);
   const composer = useRef<HTMLInputElement>(null);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
-  const draftChanged = !equal(draft, base);
-  const dirty = draftChanged || !!stepText.trim();
   const checklist = draft.checklist;
+  const changed = !equal(draft, opening.current) || !!stepText;
+  const live = data.tasks.find((item) => item.id === task.id);
   useEffect(() => {
-    if (!active && !dirty && latest !== base) {
-      setDraft(latest);
-      setBase(latest);
-    }
-  }, [active, dirty, latest, base]);
+    if (touched.current || active || changed || !live || live.deleted || equal(live, committed.current)) return;
+    opening.current = committed.current = desired.current = live;
+    setDraft(live);
+  }, [live, active, changed]);
+
   function clearEntry() {
     setStepText("");
     setStepChecked(false);
+    setEntryId(uuid());
   }
-  function appendEntry(items: Task["checklist"]) {
-    return [
-      ...items,
-      { id: uuid(), title: stepText.trim(), completed: stepChecked },
-    ];
+  function appendEntry(items: Task["checklist"], text = stepText, completed = stepChecked) {
+    return [...items, { id: entryId, title: text.trim(), completed }];
   }
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+
+  // Writes run in input order. Superseded inputs can be skipped before their transaction starts.
+  function persist(value: Task) {
+    desired.current = value;
+    unsaved.current = true;
+    const pending = writer.current.then(async () => {
+      if (desired.current !== value) return true;
+      const base = committed.current;
+      try {
+        let next: Task;
+        if (!opening.current.createdAt && equal(value, opening.current)) {
+          if (!base.createdAt || base.deleted) { setError(""); return true; }
+          next = { ...base, deleted: true };
+        } else {
+          next = { ...value, createdAt: base.createdAt, modifiedAt: base.modifiedAt, generation: base.generation,
+            title: value.title === opening.current.title ? value.title :
+              value.title.trim().replace(/^./u, first => first.toUpperCase()) };
+          validateTask(next);
+        }
+        if (!equal(next, base)) committed.current = await onSave(next, base);
+        if (desired.current === value) setError("");
+        return true;
+      } catch (e) {
+        if (desired.current === value) setError(e instanceof Error ? e.message : "error");
+        return false;
+      }
+    });
+    writer.current = pending.then(ok => {
+      if (desired.current === value) unsaved.current = !ok;
+      return ok;
+    });
+    return writer.current;
+  }
+  function update(value: Task, text = stepText, checked = stepChecked) {
+    touched.current = true;
+    setDraft(value);
+    void persist(text.trim() ? { ...value, checklist: appendEntry(value.checklist, text, checked) } : value);
+  }
+  function revertAll() {
+    clearEntry();
+    update(opening.current, "");
+    inputStart.current = opening.current;
+    setActive(opening.current.createdAt ? null : "new");
+  }
   useEffect(() => {
     if (active === "new") {
       form.current?.querySelector<HTMLInputElement>(".title-input")?.focus();
@@ -686,12 +734,16 @@ export function TaskModal({
         ?.focus();
     }
   }, [active]);
-  const patch = (p: Partial<Task>) => setDraft((d) => ({ ...d, ...p }));
-  const close = () => {
-    if (saving) return;
-    if (dirty) setDiscard(true);
-    else onClose();
-  };
+  const patch = (p: Partial<Task>) => update({ ...draft, ...p });
+  async function close() {
+    if (closing) return;
+    setClosing(true);
+    if (await persist(desired.current)) onClose();
+    else {
+      setClosing(false);
+      setDiscard(true);
+    }
+  }
   function openField(field: FieldName) {
     trigger.current = field;
     setActive(field);
@@ -701,77 +753,6 @@ export function TaskModal({
     patch(value);
     if (!creating) setActive(null);
   }
-  async function save() {
-    if (saving || !(dirty || creating) || !form.current?.reportValidity())
-      return;
-    const title = draft.title === base.title
-      ? draft.title
-      : draft.title.trim().replace(/^./u, (first) => first.toUpperCase());
-    const value = stepText.trim()
-      ? { ...draft, title, checklist: appendEntry(checklist) }
-      : { ...draft, title };
-    try {
-      setError("");
-      setSaving(true);
-      validateTask(value);
-      const saved = await onSave(value, base);
-      if (creating) trigger.current = "title";
-      setDraft(saved);
-      setBase(saved);
-      clearEntry();
-      setActive(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-  function cancel() {
-    if (creating) {
-      close();
-      return;
-    }
-    clearEntry();
-    setError("");
-    setDraft(latest);
-    setBase(latest);
-    setActive(null);
-  }
-  useEffect(() => {
-    // Clicking blank space can put keyboard focus on the document body.
-    function taskShortcut(event: KeyboardEvent) {
-      if (
-        !dirty ||
-        saving ||
-        discard ||
-        event.isComposing ||
-        event.repeat ||
-        (event.key !== "Enter" && event.key !== "Escape")
-      )
-        return;
-      const target = event.target;
-      const dialog = form.current?.closest("dialog");
-      if (
-        !(target instanceof Element) ||
-        !dialog ||
-        (target !== document.body && !dialog.contains(target))
-      )
-        return;
-      if (target.closest("input, textarea, select, [contenteditable=true]"))
-        return;
-      if (
-        event.key === "Enter" &&
-        target.closest("button, a, summary, [role=button]")
-      )
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.key === "Escape") cancel();
-      else form.current?.requestSubmit();
-    }
-    document.addEventListener("keydown", taskShortcut, true);
-    return () => document.removeEventListener("keydown", taskShortcut, true);
-  });
   const step = (id: string, p: Partial<Task["checklist"][number]>) =>
     patch({
       checklist: draft.checklist.map((s) => (s.id === id ? { ...s, ...p } : s)),
@@ -794,7 +775,7 @@ export function TaskModal({
         className="inline-value"
         data-open={field}
         aria-label={label}
-        disabled={saving}
+        disabled={closing}
         onClick={() => {
           stepFocus.current = stepId || null;
           openField(field);
@@ -846,34 +827,15 @@ export function TaskModal({
         wide
         onClose={close}
         footer={
-          creating || dirty ? (
-            <>
-              <button disabled={saving} onClick={cancel}>
-                {t("cancel")}
-              </button>
-              <button
-                className="primary"
-                disabled={saving}
-                onClick={() => form.current?.requestSubmit()}
-              >
-                {t("save")} <kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} ↵</kbd>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                className="danger"
-                disabled={saving || dirty}
-                onClick={() => onDelete(draft.id)}
-              >
-                {t("delete")}
-              </button>
-              <span className="spacer" />
-              <button disabled={saving} onClick={close}>
-                {t("close")}
-              </button>
-            </>
-          )
+          <>
+            {!creating && <button className="danger" disabled={closing}
+              onClick={async () => { if (await persist(desired.current)) onDelete(draft.id); }}>
+              {t("delete")}
+            </button>}
+            <span className="spacer" />
+            <button disabled={closing || !changed} onClick={revertAll}>{t("revertAll")}</button>
+            <button disabled={closing} onClick={close}>{t("close")}</button>
+          </>
         }
       >
         {error && (
@@ -886,7 +848,7 @@ export function TaskModal({
           className="task-layout"
           onSubmit={(e) => {
             e.preventDefault();
-            void save();
+            if (!creating) setActive(null);
           }}
           tabIndex={-1}
           onFocusCapture={(e) => {
@@ -921,9 +883,9 @@ export function TaskModal({
               return;
             e.preventDefault();
             e.stopPropagation();
-            if (e.repeat || saving) return;
+            if (e.repeat || closing) return;
             if (e.key === "Escape") {
-              setDraft(inputStart.current);
+              update(inputStart.current);
             } else {
               if (!input.reportValidity()) return;
               try {
@@ -943,7 +905,7 @@ export function TaskModal({
             if (!creating) setActive(null);
           }}
         >
-          <fieldset disabled={saving} className="task-body task-column">
+          <fieldset disabled={closing} className="task-body task-column">
             {showing("title") ? (
               editor(
                 "title",
@@ -1124,6 +1086,7 @@ export function TaskModal({
                   disabled={checklist.length >= 500}
                   onChange={(e) => {
                     setStepChecked(e.target.checked);
+                    update(draft, stepText, e.target.checked);
                     composer.current?.focus();
                   }}
                 />
@@ -1136,7 +1099,7 @@ export function TaskModal({
                 disabled={checklist.length >= 500}
                 value={stepText}
                 enterKeyHint="enter"
-                onChange={(e) => setStepText(e.target.value)}
+                onChange={(e) => { setStepText(e.target.value); update(draft, e.target.value); }}
                 onKeyDown={(e) => {
                   if (
                     e.nativeEvent.isComposing ||
@@ -1148,11 +1111,12 @@ export function TaskModal({
                   e.stopPropagation();
                   if (e.key === "Escape") {
                     clearEntry();
+                    update(draft, "");
                     checklistHeading.current?.focus();
                   } else if (!stepText.trim() && !e.repeat) {
                     form.current?.focus({ preventScroll: true });
                   } else if (stepText.trim() && !e.repeat) {
-                    patch({ checklist: appendEntry(checklist) });
+                    update({ ...draft, checklist: appendEntry(checklist) }, "");
                     clearEntry();
                     if (checklist.length === 499)
                       checklistHeading.current?.focus();
@@ -1161,7 +1125,7 @@ export function TaskModal({
               />
             </div>
           </fieldset>
-          <fieldset disabled={saving} className="task-meta task-column">
+          <fieldset disabled={closing} className="task-meta task-column">
             <PriorityScale
               value={draft.priority}
               t={t}

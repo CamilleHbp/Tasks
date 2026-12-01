@@ -1,5 +1,6 @@
 package cn.super12138.todo.ui.pages.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,8 +53,19 @@ fun TaskDetailPage(
     LaunchedEffect(viewModel, error) {
         viewModel.saveErrors.collect { snackbar.showSnackbar(error) }
     }
-    TaskDetailScreen(state, onBack, onEdit, viewModel::setCompleted,
-        viewModel::setSubtaskCompleted, viewModel::reload, snackbar)
+    var closeAfterWrite by remember { mutableStateOf(false) }
+    fun close() {
+        if (viewModel.uiState.value.isSaving) closeAfterWrite = true else onBack()
+    }
+    BackHandler(onBack = ::close)
+    LaunchedEffect(state.isSaving, closeAfterWrite) {
+        if (closeAfterWrite && !state.isSaving) {
+            closeAfterWrite = false
+            onBack()
+        }
+    }
+    TaskDetailScreen(state, ::close, onEdit, viewModel::setCompleted,
+        viewModel::setSubtaskCompleted, viewModel::reload, snackbar, viewModel::revertAll)
 }
 
 @Composable
@@ -64,7 +76,8 @@ fun TaskDetailScreen(
     onCompleted: (Boolean) -> Unit,
     onSubtaskCompleted: (String, Boolean) -> Unit,
     onRetry: () -> Unit = {},
-    snackbar: SnackbarHostState = remember { SnackbarHostState() }
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    onRevert: () -> Unit = {}
 ) {
     val task = state.task
     TopAppBarScaffold(
@@ -84,7 +97,7 @@ fun TaskDetailScreen(
                         if (state.loadFailed) TextButton(onClick = onRetry) { Text(stringResource(R.string.overview_retry)) }
                     }
                 }
-                else -> TaskDetailContent(task, state.tagColors, !state.isSaving, onBack, onEdit, onCompleted, onSubtaskCompleted)
+                else -> TaskDetailContent(task, state.tagColors, !state.isSaving, onBack, onEdit, onCompleted, onSubtaskCompleted, onRevert.takeIf { state.canRevert })
             }
         }
     }
@@ -148,7 +161,8 @@ private fun TaskDetailContent(
     onBack: () -> Unit,
     onEdit: (TaskEntity) -> Unit,
     onCompleted: (Boolean) -> Unit,
-    onSubtaskCompleted: (String, Boolean) -> Unit
+    onSubtaskCompleted: (String, Boolean) -> Unit,
+    onRevert: (() -> Unit)?
 ) {
     val resolvedTagColors = remember(task.taskTags, tagColors) { assignTagColors(task.taskTags, tagColors) }
     LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(),
@@ -173,6 +187,9 @@ private fun TaskDetailContent(
                     }
                 }
             }
+        }
+        if (onRevert != null) item {
+            TextButton(onClick = onRevert, enabled = enabled) { Text(stringResource(R.string.editor_revert_all)) }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
