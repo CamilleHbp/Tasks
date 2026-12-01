@@ -1410,3 +1410,12 @@ pre.command {
 .search input::placeholder { color: var(--muted); opacity: 1; }
 #task-title-hint { display: block; color: var(--muted); margin: -10px 0 16px; }
 .modal footer kbd { margin-left: 6px; }
+
+.sync-identity {padding-bottom:1rem;border-bottom:1px solid var(--line);}
+.sync-identity h3 {margin:0 0 .65rem;}
+.sync-account-row {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.sync-account-row > div {display:grid;min-width:0;gap:3px;}
+.sync-account-row strong,.sync-account-row span {overflow-wrap:anywhere;}
+.sync-account-row span {color:var(--muted);}
+.sync-account-row button,.connection-toggle {min-height:44px;}
+.sync-identity form {display:grid;gap:12px;}

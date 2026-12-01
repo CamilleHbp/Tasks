@@ -20,23 +20,19 @@ import org.koin.core.context.GlobalContext
 class SyncProfileUiTest {
     @get:Rule val ui = createComposeRule()
 
-    @Test fun confirmPairingAndRename() {
+    @Test fun editSharedSyncAccount() {
         val args = InstrumentationRegistry.getArguments()
         val origin = args.getString("profileOrigin").orEmpty()
         assumeTrue(origin.startsWith("http://127.0.0.1:"))
         val repo = GlobalContext.get().get<SyncRepository>()
         runBlocking { repo.connect(origin, args.getString("accessCode")!!) }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preview = context.getString(R.string.profile_preview)
-        val confirm = context.getString(R.string.profile_confirm)
         val save = context.getString(R.string.profile_save)
         val newName = args.getString("displayName")!!
         ui.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { SyncProfileFields(repo) } }
-        ui.onNodeWithText(context.getString(R.string.profile_code)).performTextInput(args.getString("pairingCode")!!)
-        ui.onNodeWithText(preview).performScrollTo().performClick()
-        ui.waitUntil(15000) { ui.onAllNodesWithText(confirm).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText(confirm).performScrollTo().performClick()
-        ui.waitUntil(15000) { ui.onAllNodesWithText(preview).fetchSemanticsNodes().isNotEmpty() }
+        val edit=context.getString(R.string.profile_edit)
+        ui.waitUntil(15000) { ui.onAllNodesWithText(edit).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(edit).performClick()
         ui.onNodeWithText(context.getString(R.string.profile_name)).performTextReplacement(newName)
         ui.onNodeWithText(save).performScrollTo().performClick()
         ui.waitUntil(15000) {

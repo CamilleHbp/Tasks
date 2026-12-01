@@ -8,7 +8,7 @@
     <string name="sync_error">La synchronisation n’a pas abouti. Vos modifications locales sont enregistrées. Vérifiez la connexion ou reconnectez-vous avec votre code d’accès.</string>
     <string name="sync_server">Adresse du serveur</string>
     <string name="sync_code">Code d’accès</string>
-    <string name="sync_connect">Connecter / renouveler l’accès</string>
+    <string name="sync_connect">Se connecter</string>
     <string name="sync_now">Synchroniser</string>
     <string name="sync_conflict">Choisissez une valeur pour résoudre le conflit</string>
     <string name="sync_empty">Valeur vide</string>

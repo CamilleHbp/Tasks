@@ -366,6 +366,7 @@ export function SyncSettings({
   const [feedback, setFeedback] = useState("");
   const [code, setCode] = useState(""),
     [busy, setBusy] = useState(false);
+  const [connectionOpen,setConnectionOpen]=useState(false);
   const issues = conflicts(data);
   return (
     <Modal
@@ -373,9 +374,11 @@ export function SyncSettings({
       onClose={onClose}
       footer={<button onClick={onClose}>{t("close")}</button>}
     >
-      <p>{t("syncWebDescription")}</p>
+      {!data.connected && <p>{t("syncWebDescription")}</p>}
       {data.connected && <SyncProfile key={data.syncOrigin} t={t} workspace={data.syncOrigin || ""}/>}
-      <p className="sync-state">{t(status)}</p>
+      {data.connected && <p className="sync-state" role="status">{t(status)}</p>}
+      {data.connected && <button className="connection-toggle" aria-expanded={connectionOpen} onClick={()=>setConnectionOpen(v=>!v)}>{t("connectionOptions")}</button>}
+      {(!data.connected || connectionOpen) && (
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -385,7 +388,8 @@ export function SyncSettings({
             await connect(code, address);
             setCode("");
             setDraftAddress(undefined);
-            setFeedback("syncConnected");
+            setFeedback("");
+            setConnectionOpen(false);
           } catch (e) {
             setFeedback(e instanceof Error && e.message === "signIn" ? "syncInvalidCode" : e instanceof Error && ["unknownSyncServer","rateLimited","invalidSyncUrl"].includes(e.message) ? e.message : "syncError");
           } finally {
@@ -393,11 +397,6 @@ export function SyncSettings({
           }
         }}
       >
-        <Field label={t("syncUrl")}>
-          <input type="url" required value={address} placeholder="https://"
-            autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            disabled={busy} onChange={e => { setDraftAddress(e.target.value); setCode(""); setFeedback(""); }} />
-        </Field>
         <Field label={t("syncCode")}>
           <input
             type="password"
@@ -408,12 +407,19 @@ export function SyncSettings({
             onChange={(e) => { setCode(e.target.value); setFeedback(""); }}
           />
         </Field>
-        <button className="primary" disabled={busy}>
+        <button className="primary" disabled={busy||!code.trim()}>
           {t("syncConnect")}
         </button>
-      </form>
+        <details><summary>{t("syncUrl")}</summary>
+        <Field label={t("syncUrl")}>
+          <input type="url" required value={address} placeholder="https://"
+            autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            disabled={busy} onChange={e => { setDraftAddress(e.target.value); setCode(""); setFeedback(""); }} />
+        </Field>
+        </details>
+      </form>)}
       <p role="status" aria-live="polite">{feedback && t(feedback)}</p>
-      <p className="hint">{t("syncPrivacy")}</p>
+
       {data.connected && (
         <div className="settings-actions">
           <button disabled={busy} onClick={() => void sync()}>
@@ -426,7 +432,7 @@ export function SyncSettings({
           </button>
         </div>
       )}
-      <p className="hint">{t("disconnectHint")}</p>
+      {data.connected && <p className="hint">{t("disconnectHint")}</p>}
       {issues.length > 0 && (
         <>
           <h3>{t("syncAttentionTitle")}</h3>

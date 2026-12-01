@@ -1,14 +1,16 @@
 <resources>
-    <string name="profile_title">Profil de synchronisation</string>
+    <string name="profile_title">Compte de synchronisation</string>
     <string name="profile_name">Nom du compte</string>
-    <string name="profile_handle">Identifiant unique</string>
+    <string name="profile_handle">Identifiant de partage</string>
     <string name="profile_save">Enregistrer le profil</string>
-    <string name="profile_create">Créer mon profil</string>
-    <string name="profile_pair">Associer mon compte Courses</string>
-    <string name="profile_code">Code à usage unique des paramètres de Courses</string>
-    <string name="profile_preview">Vérifier les comptes</string>
-    <string name="profile_pair_confirm">Associer ces comptes ?</string>
-    <string name="profile_confirm">Confirmer l’association</string>
-    <string name="profile_groceries">Ouvrir mes listes de courses</string>
-    <string name="profile_error">Impossible de terminer cette action. Vérifiez l’identifiant ou le code d’association et réessayez.</string>
+    <string name="profile_edit">Modifier le profil</string>
+    <string name="profile_handle_hint">Cet identifiant permet de vous inviter. Utilisez de 3 à 32 lettres minuscules, chiffres, tirets ou tirets bas, en commençant par une lettre.</string>
+    <string name="profile_error">Impossible d’enregistrer le profil. Vérifiez votre connexion puis réessayez.</string>
+    <string name="profile_load_error">Impossible de charger votre profil.</string>
+    <string name="profile_retry">Réessayer</string>
+    <string name="profile_saved">Profil enregistré.</string>
+    <string name="sync_server_options">Paramètres de connexion</string>
+    <string name="sync_access_hint">Saisissez le code d’accès de votre compte de synchronisation.</string>
+    <string name="profile_handle_taken">Cet identifiant est déjà utilisé. Choisissez-en un autre.</string>
+    <string name="sync_no_pending">Aucune modification en attente</string>
 </resources>

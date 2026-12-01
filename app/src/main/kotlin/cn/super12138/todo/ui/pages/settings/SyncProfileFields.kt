@@ -1,9 +1,14 @@
 package cn.super12138.todo.ui.pages.settings
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
 import cn.super12138.todo.R
 import cn.super12138.todo.logic.sync.SyncRepository
 import kotlinx.coroutines.launch
@@ -12,53 +17,56 @@ import org.json.JSONObject
 @Composable
 internal fun SyncProfileFields(repository: SyncRepository) {
     val scope = rememberCoroutineScope()
-    val uri = LocalUriHandler.current
-    var name by remember { mutableStateOf("") }
-    var handle by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var linked by remember { mutableStateOf(false) }
-    var target by remember { mutableStateOf<JSONObject?>(null) }
-    var tasksAccount by remember { mutableStateOf("") }
+    var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var handle by rememberSaveable { mutableStateOf("") }
+    var retry by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    var taken by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    fun display(p: JSONObject) {
-        linked=p.has("id")
-        name=p.optString("name")
-        handle=p.optString("handle")
-    }
-    fun submit(block: suspend () -> Unit) {
-        if(busy) return
-        busy=true
+    var saved by remember { mutableStateOf(false) }
+    LaunchedEffect(repository,retry) {
         failed=false
-        scope.launch { try {block()} catch(e:Exception) { failed=true } finally {busy=false} }
+        runCatching { repository.profile(JSONObject().put("action","get")) }
+            .onSuccess { if(it.has("id")) profile=it else failed=true }.onFailure { failed=true }
     }
-    LaunchedEffect(repository) {
-        runCatching {repository.profile(JSONObject().put("action","get"))}.onSuccess(::display).onFailure { failed=true }
-    }
-    Text(stringResource(R.string.profile_title),style=MaterialTheme.typography.titleMedium)
-    OutlinedTextField(name,{name=it},label={Text(stringResource(R.string.profile_name))},singleLine=true)
-    OutlinedTextField(handle,{handle=it},label={Text(stringResource(R.string.profile_handle))},singleLine=true)
-    OutlinedButton(enabled=!busy && name.isNotBlank() && handle.isNotBlank(),onClick={submit{
-        display(repository.profile(JSONObject().put("action",if(linked)"edit" else "claim").put("name",name).put("handle",handle)))
-    }}) {Text(stringResource(if(linked) R.string.profile_save else R.string.profile_create))}
-    Text(stringResource(R.string.profile_pair))
-    OutlinedTextField(code,{code=it;target=null},label={Text(stringResource(R.string.profile_code))},singleLine=true)
-    target?.let {Text(stringResource(R.string.profile_pair_confirm)+" "+tasksAccount+" → "+it.optString("name")+" (@"+it.optString("handle")+")")}
-    OutlinedButton(enabled=!busy && code.isNotBlank(),onClick={submit{
-        val dest=target
-        if(dest==null) {
-            val result=repository.profile(JSONObject().put("action","preview").put("code",code.trim()))
-            tasksAccount=if(linked) name else result.getString("tasksAccount")
-            target=result.getJSONObject("profile")
+    Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.profile_title),style=MaterialTheme.typography.titleMedium)
+        if (!editing) {
+            profile?.let { p ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.getString("name"),style=MaterialTheme.typography.titleMedium)
+                        Text("@"+p.getString("handle"), color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick={
+                        name=p.getString("name"); handle=p.getString("handle")
+                        editing=true; saved=false; failed=false
+                    }) { Text(stringResource(R.string.profile_edit)) }
+                }
+            }
         } else {
-            display(repository.profile(JSONObject().put("action","pair").put("code",code.trim()).put("handle",dest.getString("handle"))))
-            target=null
-            code=""
+            OutlinedTextField(name,{name=it.take(80)},Modifier.fillMaxWidth(),label={Text(stringResource(R.string.profile_name))},singleLine=true)
+            OutlinedTextField(handle,{handle=it.trim().removePrefix("@").lowercase().take(32)},Modifier.fillMaxWidth(),label={Text(stringResource(R.string.profile_handle))},singleLine=true,
+                prefix={Text("@")},supportingText={Text(stringResource(R.string.profile_handle_hint))})
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(enabled=!busy && name.isNotBlank() && handle.matches(Regex("[a-z][a-z0-9_-]{2,31}")),onClick={
+                    busy=true; failed=false; taken=false
+                    scope.launch {
+                        try {
+                            profile=repository.profile(JSONObject().put("action","edit").put("name",name.trim()).put("handle",handle))
+                            editing=false; saved=true
+                        } catch(e:Exception) { failed=true; taken=e.message=="handle_taken" } finally {busy=false}
+                    }
+                }) {Text(stringResource(R.string.profile_save))}
+                TextButton(enabled=!busy,onClick={editing=false;failed=false}) {Text(stringResource(android.R.string.cancel))}
+            }
         }
-    }}) {Text(stringResource(if(target==null) R.string.profile_preview else R.string.profile_confirm))}
-    if(linked) TextButton(enabled=!busy,onClick={submit{
-        val result=repository.profile(JSONObject().put("action","groceries"))
-        uri.openUri("https://courses.camille.studio/#profile="+result.getString("code"))
-    }}) {Text(stringResource(R.string.profile_groceries))}
-    if(failed) Text(stringResource(R.string.profile_error),color=MaterialTheme.colorScheme.error)
+        if (saved) Text(stringResource(R.string.profile_saved),Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+        if (failed) {
+            Text(stringResource(if(!editing) R.string.profile_load_error else if(taken) R.string.profile_handle_taken else R.string.profile_error),Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
+            if(!editing) TextButton(onClick={retry++}){Text(stringResource(R.string.profile_retry))}
+        }
+    }
 }

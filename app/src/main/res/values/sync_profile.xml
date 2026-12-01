@@ -1,14 +1,16 @@
 <resources>
-    <string name="profile_title">Sync profile</string>
+    <string name="profile_title">Sync account</string>
     <string name="profile_name">Account name</string>
-    <string name="profile_handle">Unique handle</string>
+    <string name="profile_handle">Sharing handle</string>
     <string name="profile_save">Save profile</string>
-    <string name="profile_create">Create my profile</string>
-    <string name="profile_pair">Link my Groceries account</string>
-    <string name="profile_code">One-time pairing code from Groceries settings</string>
-    <string name="profile_preview">Review accounts</string>
-    <string name="profile_pair_confirm">Link these accounts?</string>
-    <string name="profile_confirm">Confirm link</string>
-    <string name="profile_groceries">Open my grocery lists</string>
-    <string name="profile_error">Could not complete the profile request. Check the handle or pairing code and try again.</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_handle_hint">People can invite you using this handle. Use 3–32 lowercase letters, digits, hyphens or underscores, starting with a letter.</string>
+    <string name="profile_error">Couldn’t save your profile. Check your connection and try again.</string>
+    <string name="profile_load_error">Couldn’t load your profile.</string>
+    <string name="profile_retry">Try again</string>
+    <string name="profile_saved">Profile saved.</string>
+    <string name="sync_server_options">Connection settings</string>
+    <string name="sync_access_hint">Enter your sync account’s access code.</string>
+    <string name="profile_handle_taken">That handle is already in use. Choose another.</string>
+    <string name="sync_no_pending">No pending changes</string>
 </resources>

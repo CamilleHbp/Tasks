@@ -3,45 +3,142 @@ import { Field } from "./components";
 import type { Text } from "./i18n";
 import { api } from "./sync";
 
-type Profile = {id:string; name:string; handle:string};
-export function SyncProfile({t,workspace}:{t:Text;workspace:string}) {
-  const [profile,setProfile]=useState<Profile>();
-  const [name,setName]=useState("");
-  const [handle,setHandle]=useState("");
-  const [code,setCode]=useState("");
-  const [target,setTarget]=useState<Profile>();
-  const [account,setAccount]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(false);
-  function show(p:Profile) {setProfile(p.id?p:undefined);setName(p.name??"");setHandle(p.handle??"");}
-  useEffect(()=>{
-    let active=true;
-    api("profile",{action:"get"},workspace).then(p=>{if(active)show(p)}).catch(()=>{if(active)setError(true)});
-    return ()=>{active=false;};
-  },[workspace]);
-  async function run(action:()=>Promise<void>) {
-    if(busy)return;
-    setBusy(true);setError(false);
-    try{await action()}catch{setError(true)}finally{setBusy(false)}
-  }
-  return <section><h3>{t("profileTitle")}</h3>
-    <form onSubmit={e=>{e.preventDefault();void run(async()=>show(await api("profile",{action:profile?"edit":"claim",name,handle},workspace)));}}>
-      <Field label={t("profileName")}><input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
-      <Field label={t("profileHandle")}><input required autoCapitalize="none" spellCheck={false} value={handle} onChange={e=>setHandle(e.target.value)}/></Field>
-      <button disabled={busy}>{t(profile?"profileSave":"profileCreate")}</button>
-    </form>
-    <details><summary>{t("profilePair")}</summary>
-      <Field label={t("profileCode")}><input value={code} onChange={e=>{setCode(e.target.value);setTarget(undefined)}}/></Field>
-      {target && <p>{t("profilePairConfirm")} {account} → {target.name} (@{target.handle})</p>}
-      <button disabled={busy||!code.trim()} onClick={()=>void run(async()=>{
-        if(target) {show(await api("profile",{action:"pair",code:code.trim(),handle:target.handle},workspace));setTarget(undefined);setCode("");}
-        else {const r=await api("profile",{action:"preview",code:code.trim()},workspace);setTarget(r.profile);setAccount(profile?.name??r.tasksAccount);}
-      })}>{t(target?"profileConfirm":"profilePreview")}</button>
-    </details>
-    {profile && <button disabled={busy} onClick={()=>void run(async()=>{
-      const r=await api("profile",{action:"groceries"},workspace);
-      location.assign("https://courses.camille.studio/#profile="+encodeURIComponent(r.code));
-    })}>{t("profileGroceries")}</button>}
-    {error && <p role="alert">{t("profileError")}</p>}
-  </section>;
+type Profile = { id: string; name: string; handle: string };
+export function SyncProfile({ t, workspace }: { t: Text; workspace: string }) {
+  const [profile, setProfile] = useState<Profile>();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [taken, setTaken] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError(false);
+    api("profile", { action: "get" }, workspace)
+      .then((p) => {
+        if (active) {
+          if (p.id) setProfile(p);
+          else setError(true);
+        }
+      })
+      .catch(() => {
+        if (active) setError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspace, retry]);
+  const valid = name.trim() && /^[a-z][a-z0-9_-]{2,31}$/.test(handle);
+  return (
+    <section className="sync-identity" aria-label={t("profileTitle")}>
+      <h3>{t("profileTitle")}</h3>
+      {profile && !editing && (
+        <div className="sync-account-row">
+          <div>
+            <strong>{profile.name}</strong>
+            <span>@{profile.handle}</span>
+          </div>
+          <button
+            onClick={() => {
+              setName(profile.name);
+              setHandle(profile.handle);
+              setError(false);
+              setSaved(false);
+              setEditing(true);
+            }}
+          >
+            {t("profileEdit")}
+          </button>
+        </div>
+      )}
+      {editing && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!valid || busy) return;
+            setBusy(true);
+            setError(false);
+            setTaken(false);
+            try {
+              setProfile(
+                await api(
+                  "profile",
+                  { action: "edit", name: name.trim(), handle },
+                  workspace,
+                ),
+              );
+              setEditing(false);
+              setSaved(true);
+            } catch (e) {
+              setError(true);
+              setTaken(e instanceof Error && e.message === "handleTaken");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <Field label={t("profileName")}>
+            <input
+              autoFocus
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Field label={t("profileHandle")}>
+            <input
+              required
+              maxLength={32}
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby="handle-help"
+              value={handle}
+              onChange={(e) =>
+                setHandle(e.target.value.trim().replace(/^@/, "").toLowerCase())
+              }
+            />
+          </Field>
+          <p className="hint" id="handle-help">
+            {t("profileHandleHint")}
+          </p>
+          <div className="settings-actions">
+            <button className="primary" disabled={busy || !valid}>
+              {t("profileSave")}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setEditing(false);
+                setError(false);
+              }}
+            >
+              {t("cancel")}
+            </button>
+          </div>
+        </form>
+      )}
+      {saved && <p role="status">{t("profileSaved")}</p>}
+      {error && (
+        <p role="alert">
+          {t(
+            editing
+              ? taken
+                ? "profileHandleTaken"
+                : "profileError"
+              : "profileLoadError",
+          )}{" "}
+          {!editing && (
+            <button onClick={() => setRetry((n) => n + 1)}>
+              {t("profileRetry")}
+            </button>
+          )}
+        </p>
+      )}
+    </section>
+  );
 }

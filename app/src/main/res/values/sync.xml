@@ -8,7 +8,7 @@
     <string name="sync_error">Synchronization could not finish. Your local edits are saved. Check your connection or reconnect with your access code.</string>
     <string name="sync_server">Server address</string>
     <string name="sync_code">Access code</string>
-    <string name="sync_connect">Connect / renew access</string>
+    <string name="sync_connect">Sign in</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_conflict">Choose a value to resolve the conflict</string>
     <string name="sync_empty">Empty value</string>
