@@ -6,15 +6,11 @@ test('desktop collections, favorites, filtering, dark appearance and keyboard na
  await page.getByLabel('Search tasks',{exact:true}).fill('garden');await expect(page.locator('.task-row')).toHaveCount(1);await page.getByLabel('Search tasks',{exact:true}).fill('');
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Appearance',{exact:true}).selectOption('dark');await page.getByRole('button',{name:'Done',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.screenshot({path:'test-results/desktop-dark.png',fullPage:true});
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Appearance',{exact:true}).selectOption('light');await page.getByRole('button',{name:'Done',exact:true}).click();await page.screenshot({path:'test-results/desktop.png',fullPage:true});
- await page.keyboard.press('Control+n');await expect(page.getByRole('dialog',{name:'New task',exact:true})).toBeVisible();await page.getByLabel('Title',{exact:true}).fill('Draft');await page.getByRole('button',{name:'Close',exact:true}).click();await expect(page.getByRole('dialog',{name:'Discard this draft?',exact:true})).toBeVisible();await page.getByRole('button',{name:'Discard',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.keyboard.press('Control+n');await expect(page.getByRole('dialog',{name:'New task',exact:true})).toBeVisible();await page.getByLabel('Title',{exact:true}).fill('Draft');await page.getByRole('button',{name:'Revert all',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).last().click();await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 async function create(page: any, title: string) {
   await page.locator(".new-task").click();
   await page.getByLabel("Title", { exact: true }).fill(title);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: title, exact: true }),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).last().click();
 }
 test("create, markdown, checklist, metadata, recurrence, undo and offline reload", async ({
@@ -46,7 +42,8 @@ test("create, markdown, checklist, metadata, recurrence, undo and offline reload
   await page.getByLabel("Due date", { exact: true }).fill("2026-11-07");
   await page.getByRole("switch", { name: "Repeat" }).check();
   await page.getByRole("radio", { name: "High", exact: true }).click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await page.locator(".task-title").filter({hasText:"Plan the weekend"}).click();
   await expect(page.locator(".markdown strong")).toHaveText("Trail map");
   await expect(page.locator(".markdown script")).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).last().click();
@@ -99,23 +96,21 @@ test("tags, edit rejection after another tab, and French preferences", async ({
   await create(page, "Shared draft");
   await page.getByText("Shared draft", { exact: true }).click();
   await page.getByRole("button", { name: "Edit · Title", exact: true }).click();
-  await page.getByLabel("Title", { exact: true }).fill("Unsaved draft");
   const other = await context.newPage();
   await other.goto("/");
   await other.getByText("Shared draft", { exact: true }).click();
   await other.getByRole("button", { name: "Edit · Title", exact: true }).click();
   await other.getByLabel("Title", { exact: true }).fill("écrire ailleurs");
-  await other.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(other.getByRole("heading", { name: "Écrire ailleurs", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(other.locator(".task-title")).toHaveText("Écrire ailleurs");
+  await page.getByLabel("Title", { exact: true }).fill("Unsaved draft");
   await expect(page.getByRole("alert")).toContainText(
     "changed while you were editing",
   );
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
     "Unsaved draft",
   );
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Language", { exact: true }).selectOption("fr");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
@@ -173,10 +168,8 @@ test("mobile layout and installable manifest", async ({ page }) => {
   }
   await page.locator(".mobile-add").click();
   await page.getByLabel("Title", { exact: true }).fill("Mobile task");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Mobile task", exact: true }),
-  ).toBeVisible();
+  await page.getByRole("button", {name: "Close", exact:true}).last().click();
+  await expect(page.locator(".task-title")).toHaveText("Mobile task");
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
 });
 function fakePlatform(platform: string, userAgent: string, mobile = false, platformVersion = "15.0.0") {
@@ -244,7 +237,8 @@ test("edit individual fields on a phone and keep their values after reopening", 
   await page.goto("/");
   await page.locator(".mobile-add").click();
   await page.getByLabel("Title", {exact:true}).fill("Plan the route");
-  await page.getByRole("button", {name:"Save", exact:true}).click();
+  await page.getByRole("button", {name:"Close", exact:true}).last().click();
+  await page.locator(".task-title").filter({hasText:"Plan the route"}).click();
   const dialog = page.getByRole("dialog", {name:"Task details"});
   await dialog.getByRole("button", {name:"Edit · Title"}).click();
   await expect(dialog.getByLabel("Title", {exact:true})).toBeFocused();
@@ -272,19 +266,9 @@ test("edit individual fields on a phone and keep their values after reopening", 
   await expect(dialog.getByRole("checkbox", {name:"Pack water"})).toBeChecked();
   await dialog.getByRole("button", {name:"Edit · Due date"}).click();
   await dialog.getByLabel("Due date", {exact:true}).fill("2027-01-09");
-  await expect(dialog.locator("footer").getByRole("button", {name:"Save", exact:true})).toBeVisible();
-  await expect(dialog.locator("form").getByRole("button", {name:"Save", exact:true})).toHaveCount(0);
+  await expect(dialog.getByRole("button", {name:"Save", exact:true})).toHaveCount(0);
   await dialog.getByLabel("Due date", {exact:true}).press("Enter");
-  await expect(dialog.locator("form")).toBeFocused();
-  await expect(dialog.locator("footer").getByRole("button",{name:"Save"})).toBeVisible();
-  await page.keyboard.press("Enter");
-  await dialog.getByRole("button", {name:"Edit · Title"}).click();
-  await dialog.getByLabel("Title", {exact:true}).fill("Discard me");
-  await dialog.getByRole("radio", {name:"Urgent",exact:true}).click();
-  await dialog.getByRole("heading", {name:"Task details"}).click();
-  await page.keyboard.press("Escape");
-  await expect(dialog.getByRole("radio", {name:"High",exact:true})).toBeChecked();
-  await expect(dialog.getByRole("heading", {name:"Walk the coast"})).toBeVisible();
+  await expect(dialog.getByRole("button", {name:"Revert all"})).toBeEnabled();
   await dialog.getByRole("button", {name:"Close", exact:true}).last().click();
   await page.reload();
   await page.getByText("Walk the coast", {exact:true}).click();
@@ -306,16 +290,19 @@ test("Escape dismisses one dialog at a time in fullscreen", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(task.getByLabel("Title", {exact:true})).toHaveValue("");
   await task.getByLabel("Title", {exact:true}).fill("Keep the draft");
-  await task.getByRole("button",{name:"Close",exact:true}).click();
+  await task.getByRole("button", {name:"Add notes"}).click();
+  await task.getByLabel("Notes",{exact:true}).fill("Keep these notes");
+  await task.getByLabel("Title",{exact:true}).fill("");
+  await task.getByRole("button",{name:"Close",exact:true}).last().click();
   const discard = page.getByRole("dialog", { name: "Discard this draft?" });
   await expect(discard).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(discard).toHaveCount(0);
   await expect(task).toBeVisible();
-  await expect(task.getByLabel("Title", { exact: true })).toHaveValue("Keep the draft");
+  await expect(task.locator(".notes-preview")).toContainText("Keep these notes");
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
-  await task.getByLabel("Title", { exact: true }).fill("");
-  await task.getByRole("button",{name:"Close",exact:true}).click();
+  await task.getByRole("button",{name:"Revert all"}).click();
+  await task.getByRole("button",{name:"Close",exact:true}).last().click();
   await expect(task).toHaveCount(0);
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
 });
@@ -338,12 +325,13 @@ test("Markdown task items use checkboxes as their only marker", async ({ page })
     await expect(items.nth(1).getByRole("checkbox")).toBeChecked();
     await expect(items.nth(2)).toHaveCSS("list-style-type", "disc");
     if (selector.startsWith(".notes-preview")) {
-      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.getByRole("button", { name: "Close", exact: true }).last().click();
+      await page.locator(".task-title").filter({hasText:"Packing"}).click();
     }
   }
 });
 
-test("two Enter presses accept then save a title or time, and Escape reverts just the input", async ({page}) => {
+test("title and time autosave, Escape restores the current input and Revert all lasts one opening", async ({page}) => {
   await page.goto("/");
   await create(page,"Book tickets");
   await page.getByText("Book tickets",{exact:true}).click();
@@ -354,9 +342,7 @@ test("two Enter presses accept then save a title or time, and Escape reverts jus
   await title.fill("Book train tickets");
   await title.press("Enter");
   await expect(task.getByRole("heading",{name:"Book train tickets"})).toBeVisible();
-  await expect(save).toBeVisible();
-  await expect(page.locator(".task-title")).toHaveText("Book tickets");
-  await page.keyboard.press("Enter");
+
   await expect(page.locator(".task-title")).toHaveText("Book train tickets");
   await expect(save).toHaveCount(0);
 
@@ -370,11 +356,36 @@ test("two Enter presses accept then save a title or time, and Escape reverts jus
   await task.getByRole("button",{name:"Edit · Due date"}).click();
   await minute.fill("45");
   await minute.press("Enter");
-  await expect(save).toBeVisible();
-  await expect(task.getByRole("button",{name:"Edit · Due date"})).toContainText("09:45");
-  await page.keyboard.press("Enter");
   await expect(save).toHaveCount(0);
-  await expect(task).toBeVisible();
-  await page.reload();
+  await expect(task.getByRole("button",{name:"Edit · Due date"})).toContainText("09:45");
   await expect(page.locator(".metadata")).toContainText("09:45");
+  await task.getByRole("button",{name:"Revert all"}).click();
+  await expect(page.locator(".task-title")).toHaveText("Book tickets");
+  await expect(page.locator(".metadata")).not.toContainText("09:45");
+  await task.getByRole("button",{name:"Edit · Title"}).click();
+  await title.fill("Buy tickets");
+  await task.getByRole("button",{name:"Close",exact:true}).last().click();
+  await page.reload();
+  await page.locator(".task-title").filter({hasText:"Buy tickets"}).click();
+  await expect(task.getByRole("button",{name:"Revert all"})).toBeDisabled();
+});
+
+test("reverting a new task removes it and typing again creates just one task", async ({page}) => {
+  await page.goto("/");
+  await page.locator(".new-task").click();
+  const dialog = page.getByRole("dialog");
+  const title = dialog.getByLabel("Title", {exact:true});
+  await title.fill("First idea");
+  await expect(page.locator(".task-title")).toHaveText("First idea");
+  await dialog.getByRole("button", {name:"Revert all"}).click();
+  await expect(page.locator(".task-row")).toHaveCount(0);
+  await expect(title).toHaveValue("");
+  await title.pressSequentially("Another idea");
+  await dialog.getByRole("textbox", {name:"Add a step"}).fill("Call the shop");
+  await dialog.getByRole("button", {name:"Close", exact:true}).last().click();
+  await page.reload();
+  await expect(page.locator(".task-title")).toHaveText("Another idea");
+  await page.locator(".task-title").click();
+  await expect(dialog.getByRole("checkbox", {name:"Call the shop"})).toHaveCount(1);
+  await expect(dialog.getByRole("button", {name:"Revert all"})).toBeDisabled();
 });

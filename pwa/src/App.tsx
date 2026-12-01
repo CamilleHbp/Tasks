@@ -261,9 +261,9 @@ export default function App() {
         throw Error("taskChanged");
       if (current && draft.completed !== current.completed) {
         const staged = {...d, tasks:d.tasks.map(task => task.id === draft.id ? {...draft, completed:current.completed} : task)};
-        commit(d, completion(staged, [draft.id], draft.completed));
-      } else commit(d, [draft]);
-    }, "saved");
+        commit(d, completion(staged, [draft.id], draft.completed), d.tags, false);
+      } else commit(d, [draft], d.tags, false);
+    });
     setData((prior) => prior && prior.revision > updated.revision ? prior : updated);
     return updated.tasks.find((task) => task.id === draft.id)!;
   };
