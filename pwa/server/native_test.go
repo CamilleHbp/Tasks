@@ -14,7 +14,7 @@ func TestNativeAddressKeepsWorkspacesSeparate(t *testing.T) {
 			if r.URL.Path == "/api/v1/login" {
 				var in struct{ Code string }
 				_ = json.NewDecoder(r.Body).Decode(&in)
-				if in.Code != code {
+				if in.Code != code && !(in.Code == strings.Repeat("s", 48) && code == "two") {
 					t.Error("code sent to wrong workspace")
 					fail(w, 401)
 					return
@@ -35,7 +35,18 @@ func TestNativeAddressKeepsWorkspacesSeparate(t *testing.T) {
 	first, second := setup(t), setup(t)
 	first.upstream = a.URL
 	second.upstream = b.URL
-	ws := workspaces{primary: first, byOrigin: map[string]*gateway{b.URL: second}, byCode: map[string]*gateway{hash("one"): first, hash("two"): second}}
+	shared := strings.Repeat("s", 48)
+	resolver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ App, Code string }
+		if json.NewDecoder(r.Body).Decode(&in) != nil || in.App != "tasks" || in.Code != shared {
+			fail(w, 401)
+			return
+		}
+		send(w, 200, map[string]string{"account": "second-public"})
+	}))
+	defer resolver.Close()
+	t.Setenv("SYNC_PROFILE_ORIGIN", resolver.URL)
+	ws := workspaces{byAccount: map[string]*gateway{"second-public": second}, primary: first, byOrigin: map[string]*gateway{b.URL: second}, byCode: map[string]*gateway{hash("one"): first, hash("two"): second}}
 	call := func(route, body, token string) (int, map[string]string) {
 		r := httptest.NewRequest("POST", "/api/v1/"+route, strings.NewReader(body))
 		r.Header.Set("X-Sync-Namespace", "studio.camille.vervetwodo.task.v1")
@@ -57,6 +68,14 @@ func TestNativeAddressKeepsWorkspacesSeparate(t *testing.T) {
 		if status != 200 || out["server"] != code {
 			t.Fatal("wrong workspace")
 		}
+	}
+	status, session := call("login", `{"code":"`+shared+`"}`, "")
+	if status != 200 {
+		t.Fatal("shared key rejected", status)
+	}
+	status, result := call("checkpoint", "{}", session["token"])
+	if status != 200 || result["server"] != "two" {
+		t.Fatal("shared key reached wrong workspace")
 	}
 	if status, _ := call("checkpoint", "{}", hash(a.URL)+".private-two"); status != 401 {
 		t.Fatal("cross-workspace session accepted")

@@ -12,6 +12,8 @@ services:
       MIGRATION_ORIGIN: https://todo.camille.studio
       LEGACY_ORIGIN: https://vervetwodo-web.195-15-214-30.sslip.io
       SYNC_ORIGIN: https://vervetwodo.195-15-214-30.sslip.io
+      SYNC_PROFILE_ORIGIN: https://courses.camille.studio
+      SYNC_ACCOUNT_FILE: /data/workspace-accounts.json
       SYNC_ROUTE_FILE: /data/workspace-routes.json
       SYNC_ORIGINS: ${SYNC_ORIGINS:-https://vervetwodo-emy.195-15-214-30.sslip.io}
     volumes:

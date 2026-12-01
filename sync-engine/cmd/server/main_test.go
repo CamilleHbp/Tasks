@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"github.com/CamilleHbp/Tasks/sync-engine/tasks"
 	core "github.com/CamilleHbp/sync-core"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -103,5 +105,43 @@ func TestWrongCodeCannotResetClient(t *testing.T) {
 	defer client.Close()
 	if err = client.Connect(context.Background(), endpoint.URL, "incorrect"); err == nil {
 		t.Fatal("accepted wrong code")
+	}
+}
+
+func TestSharedKeyAuthenticatesOnlyLinkedWorkspace(t *testing.T) {
+	one, err := newServer(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer one.db.Close()
+	two, err := newServer(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer two.db.Close()
+	code := core.RandomID()
+	resolver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ App, Code string }
+		if r.URL.Path != "/api/v2/sync/identity" || json.NewDecoder(r.Body).Decode(&in) != nil || in.App != "tasks" || in.Code != code {
+			problem(w, 401, "invalid_code")
+			return
+		}
+		reply(w, 200, map[string]string{"account": two.e.Keys.SignKey.GetPublic().Account()})
+	}))
+	defer resolver.Close()
+	t.Setenv("SYNC_PROFILE_ORIGIN", resolver.URL)
+	for _, tc := range []struct {
+		s    *server
+		want int
+	}{{one, 401}, {two, 200}} {
+		body, _ := json.Marshal(map[string]string{"code": code})
+		req := httptest.NewRequest("POST", "/api/v1/login", strings.NewReader(string(body)))
+		req.Header.Set("X-Sync-Namespace", tasks.Namespace)
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		tc.s.ServeHTTP(w, req)
+		if w.Code != tc.want {
+			t.Fatalf("status %d, want %d", w.Code, tc.want)
+		}
 	}
 }

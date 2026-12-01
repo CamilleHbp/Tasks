@@ -4,13 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
-	"net"
 	"net/http"
-	"net/url"
-	"os"
-	"strings"
 	"time"
 
+	"github.com/CamilleHbp/Tasks/sync-engine/profileclient"
 	core "github.com/CamilleHbp/sync-core"
 )
 
@@ -48,13 +45,12 @@ func (s *server) profile(w http.ResponseWriter, r *http.Request) {
 		problem(w, 500, "sync_failed")
 		return
 	}
-	origin := strings.TrimRight(os.Getenv("SYNC_PROFILE_ORIGIN"), "/")
-	endpoint, err := url.Parse(origin)
-	if err != nil || endpoint.User != nil || endpoint.Host == "" || endpoint.Path != "" || endpoint.RawQuery != "" || endpoint.Fragment != "" || (endpoint.Scheme != "https" && !(endpoint.Scheme == "http" && (endpoint.Hostname() == "localhost" || net.ParseIP(endpoint.Hostname()).IsLoopback()))) {
+	endpoint, err := profileclient.Endpoint("/api/v2/tasks/profile")
+	if err != nil {
 		problem(w, 503, "profile_unavailable")
 		return
 	}
-	req, err := http.NewRequestWithContext(r.Context(), "POST", origin+"/api/v2/tasks/profile", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(r.Context(), "POST", endpoint, bytes.NewReader(body))
 	if err != nil {
 		problem(w, 503, "profile_unavailable")
 		return

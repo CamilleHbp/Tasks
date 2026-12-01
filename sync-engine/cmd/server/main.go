@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/CamilleHbp/Tasks/sync-engine/profileclient"
 	"github.com/CamilleHbp/Tasks/sync-engine/tasks"
 	core "github.com/CamilleHbp/sync-core"
 	"github.com/CamilleHbp/sync-core/privateclient"
@@ -163,10 +164,27 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			problem(w, 400, "invalid_request")
 			return
 		}
-		if subtle.ConstantTimeCompare([]byte(digest(strings.TrimSpace(input.Code))), []byte(s.account.CodeHash)) != 1 {
+		code := strings.TrimSpace(input.Code)
+		if subtle.ConstantTimeCompare([]byte(digest(code)), []byte(s.account.CodeHash)) != 1 {
+			// Reserve the attempt before unlocking for the identity request.
 			s.attempts = append(s.attempts, now)
-			problem(w, 401, "invalid_code")
-			return
+			s.mu.Unlock()
+			account, err := profileclient.Resolve(r.Context(), code)
+			s.mu.Lock()
+			if err != nil {
+				problem(w, 503, "profile_unavailable")
+				return
+			}
+			if account != s.e.Keys.SignKey.GetPublic().Account() {
+				problem(w, 401, "invalid_code")
+				return
+			}
+			for i, attempt := range s.attempts {
+				if attempt == now {
+					s.attempts = append(s.attempts[:i], s.attempts[i+1:]...)
+					break
+				}
+			}
 		}
 		sessions := map[string]session{}
 		for key, value := range s.sessions {

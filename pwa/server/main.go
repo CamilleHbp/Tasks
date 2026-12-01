@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/CamilleHbp/Tasks/sync-engine/mobile"
+	"github.com/CamilleHbp/Tasks/sync-engine/profileclient"
 )
 
 type engine interface{ Call(string, string) string }
@@ -394,9 +395,33 @@ func openGateway(directory, upstream, sessionName string) *gateway {
 }
 
 type workspaces struct {
-	primary  *gateway
-	byOrigin map[string]*gateway
-	byCode   map[string]*gateway
+	primary   *gateway
+	byOrigin  map[string]*gateway
+	byCode    map[string]*gateway
+	byAccount map[string]*gateway
+}
+
+// Keep legacy codes local. Route a shared key only to the registered workspace
+// whose public account the profile service returned.
+func (ws workspaces) loginWorkspace(r *http.Request, code string) (*gateway, int) {
+	code = strings.TrimSpace(code)
+	if g := ws.byCode[hash(code)]; g != nil {
+		return g, 200
+	}
+	if !ws.primary.allowLoginAttempt() {
+		return nil, 429
+	}
+	if len(ws.byAccount) == 0 {
+		return nil, 401
+	}
+	account, err := profileclient.Resolve(r.Context(), code)
+	if err != nil {
+		return nil, 503
+	}
+	if g := ws.byAccount[account]; g != nil && account != "" {
+		return g, 200
+	}
+	return nil, 401
 }
 
 func (ws workspaces) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -423,16 +448,10 @@ func (ws workspaces) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400)
 			return
 		}
-		if len(ws.byCode) > 0 {
-			g = ws.byCode[hash(strings.TrimSpace(input.Code))]
-			if g == nil {
-				if !ws.primary.allowLoginAttempt() {
-					fail(w, 429)
-					return
-				}
-				fail(w, 401)
-				return
-			}
+		g, status := ws.loginWorkspace(r, input.Code)
+		if status != 200 {
+			fail(w, status)
+			return
 		}
 		body, _ := json.Marshal(input)
 		r.Body = io.NopCloser(bytes.NewReader(body))
@@ -510,6 +529,24 @@ func main() {
 		}
 	} else if len(ws.byOrigin) > 0 {
 		log.Fatal("multiple workspaces require SYNC_ROUTE_FILE")
+	}
+	if file := os.Getenv("SYNC_ACCOUNT_FILE"); file != "" {
+		raw, err := os.ReadFile(file)
+		var entries map[string]string
+		if err != nil || json.Unmarshal(raw, &entries) != nil || len(entries) != 1+len(ws.byOrigin) {
+			log.Fatal("invalid sync account routing configuration")
+		}
+		ws.byAccount = map[string]*gateway{}
+		for origin, account := range entries {
+			g := ws.byOrigin[origin]
+			if origin == upstream {
+				g = primary
+			}
+			if g == nil || account == "" || ws.byAccount[account] != nil {
+				log.Fatal("ambiguous sync account routing configuration")
+			}
+			ws.byAccount[account] = g
+		}
 	}
 	server := http.Server{Addr: env("LISTEN_ADDR", "127.0.0.1:8791"), Handler: ws, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	log.Printf("Tasks web listening on %s", server.Addr)

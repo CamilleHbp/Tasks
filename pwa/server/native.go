@@ -47,15 +47,17 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(ws.byCode) > 0 {
-			g = ws.byCode[hash(strings.TrimSpace(input.Code))]
-			if g == nil {
-				if !ws.primary.allowLoginAttempt() {
-					fail(w, 429)
-					return
+			var status int
+			g, status = ws.loginWorkspace(r, input.Code)
+			if status != 200 {
+				if status == 401 {
+					send(w, 401, map[string]string{"code": "invalid_code"})
+				} else {
+					fail(w, status)
 				}
-				send(w, 401, map[string]string{"code": "invalid_code"})
 				return
 			}
+
 		}
 		b, _ := json.Marshal(input)
 		r.Body = io.NopCloser(bytes.NewReader(b))
