@@ -103,6 +103,7 @@ try:
         matches = alex('sharing', dict(action='search', handle=prefix))['people']
         assert [(p['handle'], p['known']) for p in matches] == [('sam', False)]
     alex('sharing', dict(action='invite', tag=ids[0], handle='@sam'))
+    alex('sharing', dict(action='invite', tag=ids[0], handle='SAM'))
     assert alex('sharing', dict(action='search', handle='sam'))['people'][0]['known']
     token = alex('sharing', dict(action='invite', tag=ids[1]))['code']
     sam, jo, unrelated = clients[1:]

@@ -270,6 +270,13 @@ func (d *sharingState) action(g *gateway, profile, target string, in shareReques
 		if t.Members[target].Active {
 			return nil, shareProblem{409, "alreadyMember"}
 		}
+		if target != "" {
+			for _, prior := range d.Invitations {
+				if prior.Tag == id && prior.Inviter == profile && prior.Recipient == target && prior.Accepted == "" && prior.Expires > now.Unix() {
+					return ok, nil
+				}
+			}
+		}
 		invite := &tagInvitation{Tag: id, Inviter: profile, Recipient: target, Expires: now.Add(7 * 24 * time.Hour).Unix()}
 		key := core.RandomID()
 		d.Invitations[key] = invite
