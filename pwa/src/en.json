@@ -3,6 +3,7 @@
   "addNotes": "Add notes",
   "appName": "Tasks",
   "localOnly": "My tasks",
+  "createTask": "Create task",
   "newTask": "New task",
   "add": "Add",
   "empty": "No tasks yet. Add a task to get started.",

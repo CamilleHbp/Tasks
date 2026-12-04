@@ -674,16 +674,10 @@ export function TaskModal({
       if (desired.current !== value) return true;
       const base = committed.current;
       try {
-        let next: Task;
-        if (!opening.current.createdAt && equal(value, opening.current)) {
-          if (!base.createdAt || base.deleted) { setError(""); return true; }
-          next = { ...base, deleted: true };
-        } else {
-          next = { ...value, createdAt: base.createdAt, modifiedAt: base.modifiedAt, generation: base.generation,
-            title: value.title === opening.current.title ? value.title :
-              value.title.trim().replace(/^./u, first => first.toUpperCase()) };
-          validateTask(next);
-        }
+        const next = { ...value, createdAt: base.createdAt, modifiedAt: base.modifiedAt, generation: base.generation,
+          title: value.title === opening.current.title ? value.title :
+            value.title.trim().replace(/^./u, first => first.toUpperCase()) };
+        validateTask(next);
         if (!equal(next, base)) committed.current = await onSave(next, base);
         if (desired.current === value) setError("");
         return true;
@@ -701,7 +695,12 @@ export function TaskModal({
   function update(value: Task, text = stepText, checked = stepChecked) {
     touched.current = true;
     setDraft(value);
-    void persist(text.trim() ? { ...value, checklist: appendEntry(value.checklist, text, checked) } : value);
+    const next = text.trim() ? { ...value, checklist: appendEntry(value.checklist, text, checked) } : value;
+    if (creating) {
+      desired.current = next;
+      unsaved.current = !equal(next, opening.current);
+      setError("");
+    } else void persist(next);
   }
   function revertAll() {
     clearEntry();
@@ -736,8 +735,19 @@ export function TaskModal({
     }
   }, [active]);
   const patch = (p: Partial<Task>) => update({ ...draft, ...p });
+  async function createTask() {
+    if (closing || !draft.title.trim()) return;
+    setClosing(true);
+    if (await persist(desired.current)) onClose();
+    else setClosing(false);
+  }
   async function close() {
     if (closing) return;
+    if (creating) {
+      if (changed) setDiscard(true);
+      else onClose();
+      return;
+    }
     setClosing(true);
     if (await persist(desired.current)) onClose();
     else {
@@ -834,8 +844,13 @@ export function TaskModal({
               {deleteLabel || t("delete")}
             </button>}
             <span className="spacer" />
-            <button disabled={closing || !changed} onClick={revertAll}>{t("revertAll")}</button>
-            <button disabled={closing} onClick={close}>{t("close")}</button>
+            {creating ? <>
+              <button disabled={closing} onClick={close}>{t("cancel")}</button>
+              <button className="primary" disabled={closing || !draft.title.trim()} onClick={createTask}>{t("createTask")}</button>
+            </> : <>
+              <button disabled={closing || !changed} onClick={revertAll}>{t("revertAll")}</button>
+              <button disabled={closing} onClick={close}>{t("close")}</button>
+            </>}
           </>
         }
       >
