@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.first
 import cn.super12138.todo.logic.TaskRepository
 import org.koin.compose.koinInject
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import cn.super12138.todo.logic.database.TaskEntity
 import cn.super12138.todo.ui.pages.detail.TaskDetailViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -119,18 +121,16 @@ fun TopNavigation(
                     )
                 }
                 entry<VerveDoScreen.TaskCollection> { args ->
+                    val activeTag = rememberSaveable(args.tagScope) { mutableStateOf(args.tagScope) }
                     cn.super12138.todo.ui.pages.collections.TaskCollectionPage(
                         mode = cn.super12138.todo.logic.model.TaskViewConfig.decode(args.configuration).mode,
                         initialConfiguration = args.configuration,
-                        tagScope = args.tagScope,
-                        toAdjacentTag = if (args.tagScope != null) ({ tag ->
-                            backStack.replaceTop(VerveDoScreen.TaskCollection(
-                                cn.super12138.todo.logic.model.TaskViewConfig.decode(args.configuration).copy(tags = setOf(tag)).encode(), tag))
-                        }) else null,
+                        tagScope = activeTag.value,
+                        toAdjacentTag = if (args.tagScope != null) ({ tag -> activeTag.value = tag }) else null,
                         onBack = ::onBack,
-                        toAdd = { backStack.add(VerveDoScreen.Editor.Add(initialTag = args.tagScope.orEmpty())) },
-                        toDetail = { backStack.add(VerveDoScreen.TaskDetail(it.id,args.tagScope)) },
-                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it.id,args.tagScope)) },
+                        toAdd = { backStack.add(VerveDoScreen.Editor.Add(initialTag = activeTag.value.orEmpty())) },
+                        toDetail = { backStack.add(VerveDoScreen.TaskDetail(it.id,activeTag.value)) },
+                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it.id,activeTag.value)) },
                         toSettings = { backStack.add(VerveDoScreen.Settings.Main) }
                     )
                 }

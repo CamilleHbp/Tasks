@@ -76,7 +76,7 @@ fun TagCloudPage(
     }
     shareTag?.let { TagSharingDialog(it.ifEmpty { null },repo,{shareTag=null},{refresh++}) }
     TagCloudContent(state, toTasks, viewModel::setFavorite, viewModel::reorderTags,
-        { editing = it }, { if(it in shared) shareTag=it else deleting=it }, toSettings, viewModel::dismissGestureHint, snackbar, shared = shared, invitationCount = invitationCount, onShare = if(sync.state.authenticated) ({ shareTag=it }) else null, syncIndicator = { cn.super12138.todo.ui.components.AppSyncStatusButton() })
+        { editing = it }, { if(it in shared) shareTag=it else deleting=it }, toSettings, viewModel::dismissGestureHint, snackbar, shared = shared, invitationCount = invitationCount, onShare = { shareTag = it }, syncIndicator = { cn.super12138.todo.ui.components.AppSyncStatusButton() })
     editing?.let { tag ->
         TagManagementDialog(tag, onDismiss = { editing = null }, initialColor = state.colors[tag],
             viewModel = tagEditorViewModel)
@@ -388,7 +388,13 @@ private fun TagCloudPill(
             DropdownMenuItem(text = { Text(favoriteLabel) },
                 leadingIcon = { Icon(painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline), null) },
                 onClick = { menu = false; onFavorite() })
-            onShare?.let { DropdownMenuItem(text={Text(shareLabel)}, onClick={menu=false;it()}) }
+            onShare?.let { share ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.share_action)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
+                    onClick = { menu = false; share() }
+                )
+            }
             DropdownMenuItem(text = { Text(editLabel) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit_task), null) },
                 onClick = { menu = false; onEdit() })

@@ -998,7 +998,7 @@ export default function App() {
         />
       )}
       {tag !== undefined && (
-        <TagModal
+        <TagModal workspace={workspace} connected={connected}
           tag={tag || undefined}
           t={t}
           onClose={() => setTag(undefined)}

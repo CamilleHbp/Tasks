@@ -48,7 +48,7 @@ type sharingService struct {
 	gateways []*gateway
 	wake     chan struct{}
 }
-type shareRequest struct{ Action, Tag, Task, Handle, Invitation, Code string }
+type shareRequest struct{ Action, Tag, Task, Handle, RecipientID, Invitation, Code string }
 type shareProblem struct {
 	status int
 	code   string
@@ -113,26 +113,58 @@ func (s *sharingService) serve(g *gateway, p sharingProfile, w http.ResponseWrit
 		return
 	}
 	var target sharingProfile
-	if in.Action == "invite" && in.Handle != "" {
+	if in.Action == "search" || (in.Action == "invite" && in.Handle != "") {
 		handle := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(in.Handle)), "@")
-		incomplete := false
-		for _, other := range s.gateways {
-			q, err := other.shareProfile()
-			if err != nil {
-				incomplete = true
-				continue
-			}
-			if q.Handle == handle {
-				target = q
-				break
-			}
+		var matches struct {
+			People []struct {
+				sharingProfile
+				Known bool `json:"known"`
+			} `json:"people"`
 		}
-		if target.ID == "" {
-			if incomplete {
+		if err := g.replica("profile", map[string]string{"action": "search", "handle": handle}, &matches); err != nil || matches.People == nil {
+			fail(w, 503)
+			return
+		}
+		if in.Action == "search" {
+			s.mu.Lock()
+			state, err := s.load()
+			s.mu.Unlock()
+			if err != nil {
 				fail(w, 503)
 				return
 			}
+			for i, person := range matches.People {
+				for _, invite := range state.Invitations {
+					if invite.Inviter == p.ID && (invite.Recipient == person.ID || invite.Accepted == person.ID) {
+						matches.People[i].Known = true
+						break
+					}
+				}
+			}
+			send(w, 200, matches)
+			return
+		}
+		for _, person := range matches.People {
+			if person.Handle != handle {
+				continue
+			}
+			if target.ID != "" && target.ID != person.ID {
+				fail(w, 503)
+				return
+			}
+			target = person.sharingProfile
+		}
+		if target.ID == "" || (in.RecipientID != "" && target.ID != in.RecipientID) {
 			send(w, 404, map[string]string{"error": "handleUnknown"})
+			return
+		}
+	}
+	// Native devices sync directly to their workspace. Pull their saved tag into
+	// this replica before the invitation resolves its ID, including the first share.
+	if in.Action == "invite" {
+		var checked struct{ State struct{ Authenticated bool } }
+		if err := g.replica("sync", struct{}{}, &checked); err != nil || !checked.State.Authenticated {
+			fail(w, http.StatusServiceUnavailable)
 			return
 		}
 	}

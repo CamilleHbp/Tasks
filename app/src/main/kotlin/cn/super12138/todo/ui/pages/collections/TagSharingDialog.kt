@@ -12,18 +12,30 @@ import androidx.compose.ui.unit.dp
 import cn.super12138.todo.R
 import cn.super12138.todo.logic.database.taskTags
 import cn.super12138.todo.logic.sync.SyncRepository
+import cn.super12138.todo.ui.components.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 @Composable
-internal fun TagSharingDialog(tag: String?, repo: SyncRepository, onClose: () -> Unit, onChanged: () -> Unit) {
+internal fun TagSharingDialog(tag: String?, repo: SyncRepository = org.koin.compose.koinInject(), onClose: () -> Unit, onChanged: () -> Unit = {}) {
+    val status by repo.status.collectAsState()
+    var connecting by remember { mutableStateOf(!status.state.authenticated) }
+    LaunchedEffect(status.state.authenticated, status.busy) {
+        if (!status.state.authenticated) connecting = true
+        else if (!status.busy) connecting = false
+    }
+    if (!status.state.authenticated || connecting) {
+        cn.super12138.todo.ui.pages.settings.SyncConnectionDialog(repo, close = onClose)
+        return
+    }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var state by remember(tag) { mutableStateOf(JSONObject()) }
     var input by remember(tag) { mutableStateOf("") }
     var link by remember(tag) { mutableStateOf("") }
     var preview by remember(tag) { mutableStateOf<JSONObject?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember(tag) { mutableStateOf(true) }
     var notice by remember { mutableIntStateOf(0) }
     var leaving by remember { mutableStateOf(false) }
     fun perform(block: suspend () -> Unit) {
@@ -44,12 +56,38 @@ internal fun TagSharingDialog(tag: String?, repo: SyncRepository, onClose: () ->
         }
     }
     suspend fun refresh() { state = repo.tagSharing("list"); onChanged() }
-    LaunchedEffect(tag) { perform { refresh() } }
+    LaunchedEffect(repo, tag) {
+        try {
+            state = repo.tagSharing("list")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            notice = R.string.share_error
+        } finally {
+            busy = false
+        }
+    }
+    var recipients by rememberSaveable(tag) { mutableStateOf(arrayListOf<String>()) }
+    var editing by rememberSaveable(tag) { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    fun send() {
+        confirm=false
+        perform {
+            for (p in recipients.toList()) {
+                sendRecipient(repo, requireNotNull(tag), p)
+                recipients=ArrayList(recipients-p)
+            }
+            refresh()
+            notice=R.string.share_sent
+        }
+    }
+    if(confirm) ConfirmNewRecipients(recipients,{confirm=false},::send)
     AlertDialog(onDismissRequest = onClose,
         title = { Text(if(tag==null) stringResource(R.string.share_invites) else stringResource(R.string.share_tag)+" · "+tag) },
         confirmButton = { TextButton(onClick=onClose) { Text(stringResource(R.string.action_close)) } },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (tag != null) {
                     val members = state.optJSONObject("tagsByName")?.optJSONObject(tag)?.optJSONArray("members")
                     if (members != null) {
@@ -59,10 +97,10 @@ internal fun TagSharingDialog(tag: String?, repo: SyncRepository, onClose: () ->
                             Text("${p.getString("name")} (@${p.getString("handle")})")
                         }
                     }
-                    OutlinedTextField(input,{input=it},singleLine=true,label={Text(stringResource(R.string.profile_handle))})
-                    TextButton(enabled=!busy && input.isNotBlank(),onClick={perform {
-                        repo.tagSharing("invite",tag,mapOf("handle" to input.trim()));input="";refresh();notice=R.string.share_sent
-                    }}) {Text(stringResource(R.string.share_invite))}
+                    RecipientPicker(repo,recipients,!busy,{recipients=ArrayList(it)},{editing=it})
+                    TextButton(enabled=!busy && !editing && recipients.isNotEmpty(),onClick={
+                        if(recipients.any { !JSONObject(it).optBoolean("known") }) confirm=true else send()
+                    }) {Text(stringResource(R.string.share_invite))}
                     TextButton(enabled=!busy,onClick={perform {
                         val code=repo.tagSharing("invite",tag).getString("code")
                         val origin=repo.status.value.state.origin.trimEnd('/')

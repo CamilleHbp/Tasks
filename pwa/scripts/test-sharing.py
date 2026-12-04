@@ -29,6 +29,8 @@ class Profiles(http.server.BaseHTTPRequestHandler):
         else:
             proof = json.loads(base64.b64decode(data['assertion']))
             result = profiles[proof['account']]
+            if proof['action'] == 'search':
+                result = {'people': [p for p in profiles.values() if p != result and p['handle'].startswith(proof['handle'])]}
         body = json.dumps(result).encode()
         self.send_response(200)
         self.send_header('Content-Length', str(len(body)))
@@ -97,7 +99,11 @@ try:
         put(task, 'task', field, v)
     alex('apply', {'operations': ops})
     alex('check', {})
+    for prefix in ['sa', ' @SA ']:
+        matches = alex('sharing', dict(action='search', handle=prefix))['people']
+        assert [(p['handle'], p['known']) for p in matches] == [('sam', False)]
     alex('sharing', dict(action='invite', tag=ids[0], handle='@sam'))
+    assert alex('sharing', dict(action='search', handle='sam'))['people'][0]['known']
     token = alex('sharing', dict(action='invite', tag=ids[1]))['code']
     sam, jo, unrelated = clients[1:]
 
@@ -116,11 +122,17 @@ try:
     def value(r, k):
         return next(iter(r['fields'].get(k, [])), {}).get('value', '')
     if args.emulator:
+        assert any(i["name"] == "Errands" for i in sam("sharing", {"action": "list"})["invitations"])
         adb = [str(Path(os.environ.get('ANDROID_HOME', Path.home() / 'Library/Android/sdk')) / 'platform-tools/adb'), '-s', args.emulator]
         subprocess.run(adb + ['reverse', 'tcp:18849', 'tcp:18849'], check=True)
-        result = subprocess.run(adb + ['shell', 'am', 'instrument', '-w', '-e', 'class', 'cn.super12138.todo.TagSharingUiTest', '-e', 'sharingOrigin', origin, '-e', 'accessCode', codes[1], '-e', 'invitation', token, 'studio.camille.vervetwodo.test/androidx.test.runner.AndroidJUnitRunner'], capture_output=True, text=True, timeout=180)
+        result = subprocess.run(adb + ['shell', 'am', 'instrument', '-w', '-e', 'class', 'cn.super12138.todo.TagSharingUiTest', '-e', 'sharingOrigin', origin, '-e', 'accessCode', codes[1], '-e', 'invitation', token, 'studio.camille.vervetwodo.test/androidx.test.runner.AndroidJUnitRunner'], capture_output=True, text=True, timeout=420)
         print(result.stdout.replace(token, '[invitation]').replace(codes[1], '[test code]'))
         assert 'OK (1 test)' in result.stdout
+        created = subprocess.check_output(adb + ['exec-out', 'run-as', 'studio.camille.vervetwodo',
+                                                  'cat', 'cache/fixture-invitation'], text=True).strip()
+        assert jo('sharing', dict(action='preview', code=created))['name'] == 'Android planning'
+        received = unrelated('sharing', dict(action='list'))['invitations']
+        assert any(i['name'] == 'Android planning' and i['inviter']['handle'] == 'sam' for i in received)
     else:
         incoming = sam('sharing', {'action': 'list'})['invitations']
         assert len(incoming) == 1 and incoming[0]['inviter']['handle'] == 'alex'

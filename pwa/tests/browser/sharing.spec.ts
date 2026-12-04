@@ -110,4 +110,26 @@ test("join a live workspace invitation and edit its shared task", async ({
     .click();
   await expect(page.locator(".task-row")).not.toHaveClass(/completed/);
   await expect(page.locator(".sync-pill")).toContainText("Up to date");
+
+  await page.getByRole("button",{name:"New tag",exact:true}).first().click();
+  const editor=page.getByRole("dialog",{name:"New tag"});
+  await editor.getByLabel("Name",{exact:true}).fill("Planning");
+  const input=editor.getByRole("textbox",{name:"Share with (optional)"});
+  for (const [prefix,handle] of [["@SA","sam"],["le","lee"]]) {
+    await input.fill(prefix);
+    await editor.getByRole("button",{name:new RegExp("@"+handle+"$","i")}).click();
+  }
+  await editor.getByRole("button",{name:"Remove @lee"}).click();
+  await input.fill("lee");
+  await editor.getByRole("button",{name:"Add recipient"}).click();
+  page.once("dialog", dialog=>dialog.dismiss());
+  await editor.getByRole("button",{name:"Save",exact:true}).click();
+  await expect(editor).toBeVisible();
+  page.once("dialog", async dialog=>{
+    expect(dialog.message()).toContain("@sam");
+    expect(dialog.message()).toContain("@lee");
+    await dialog.accept();
+  });
+  await editor.getByRole("button",{name:"Save",exact:true}).click();
+  await expect(editor).toBeHidden({timeout:20000});
 });

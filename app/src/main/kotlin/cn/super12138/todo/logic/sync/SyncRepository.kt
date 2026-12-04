@@ -91,6 +91,8 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
     fun cachedSharedTags(): Set<String> = shareCache.getStringSet(status.value.state.workspace,emptySet()).orEmpty().toSet()
 
     suspend fun tagSharing(action: String, tagName: String? = null, arguments: Map<String,String> = emptyMap()): org.json.JSONObject = withContext(Dispatchers.IO) {
+        // The gateway promotes an existing synced tag and its current tasks when issuing an invitation.
+        if (action == "invite" && !synchronize()) throw SyncFailure("sync_failed")
         val request = org.json.JSONObject().put("action", action)
         arguments.forEach { (key,value) -> request.put(key,value) }
         if (tagName != null) {

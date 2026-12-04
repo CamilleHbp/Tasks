@@ -1,3 +1,4 @@
+import {useRecipients} from "./Recipients";
 import { useEffect, useState } from "react";
 import { Field, Modal } from "./components";
 import type { Tag } from "./model";
@@ -50,8 +51,8 @@ export function SharingDialog({
   close: () => void;
   initialCode?: string;
 }) {
-  const [handle, setHandle] = useState(""),
-    [code, setCode] = useState(initialCode),
+  const recipients = useRecipients(workspace,t);
+  const [code, setCode] = useState(initialCode),
     [link, setLink] = useState("");
   const [preview, setPreview] = useState<Invitation>(),
     [busy, setBusy] = useState(false),
@@ -107,19 +108,11 @@ export function SharingDialog({
                 </ul>
               </>
             )}
-            <Field label={t("profileHandle")}>
-              <input
-                value={handle}
-                placeholder="@handle"
-                onChange={(e) => setHandle(e.target.value)}
-              />
-            </Field>
-            <button
-              disabled={!handle.trim()}
+            {recipients.picker}
+            <button disabled={!recipients.selected.length || recipients.editing}
               onClick={() =>
-                void perform(async () => {
-                  await request("invite", { handle: handle.trim() });
-                  setHandle("");
+                recipients.confirm() && void perform(async () => {
+                  await recipients.send(tag.id);
                   await refresh();
                   setNotice("shareSent");
                 })

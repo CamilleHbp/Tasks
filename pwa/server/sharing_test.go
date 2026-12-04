@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,11 +14,12 @@ import (
 
 type testReplica struct {
 	profile sharingProfile
+	people  []*testReplica
 	ops     map[string]core.Operation
 }
 
 func newTestReplica(p string) *testReplica {
-	return &testReplica{sharingProfile{p, p, p}, map[string]core.Operation{}}
+	return &testReplica{profile: sharingProfile{p, p, p}, ops: map[string]core.Operation{}}
 }
 func (r *testReplica) view() map[string]core.Record {
 	out := map[string]core.Record{}
@@ -38,6 +42,15 @@ func (r *testReplica) Call(method, payload string) string {
 	switch method {
 	case "profile":
 		result = r.profile
+		var in struct{ Action string }
+		_ = json.Unmarshal([]byte(payload), &in)
+		if in.Action == "search" {
+			people := []sharingProfile{}
+			for _, r := range r.people {
+				people = append(people, r.profile)
+			}
+			result = map[string]any{"people": people}
+		}
 	case "apply":
 		var b struct{ Operations []core.Operation }
 		_ = json.Unmarshal([]byte(payload), &b)
@@ -50,6 +63,33 @@ func (r *testReplica) Call(method, payload string) string {
 	}
 	raw, _ := json.Marshal(result)
 	return string(raw)
+}
+
+// A newly created native tag is on the upstream server before the gateway's next pull.
+type nativeTagReplica struct {
+	*testReplica
+	localTag string
+}
+
+func (r *nativeTagReplica) Call(method, payload string) string {
+	if method == "sync" {
+		r.edit(r.localTag, "tag", "name", "Android planning")
+	}
+	return r.testReplica.Call(method, payload)
+}
+
+func TestFirstNativeTagCanBeInvitedImmediately(t *testing.T) {
+	replica := &nativeTagReplica{newTestReplica("sam"), core.RandomID()}
+	g := &gateway{engine: replica}
+	s := sharingService{path: t.TempDir() + "/sharing.json", gateways: []*gateway{g}}
+	payload, _ := json.Marshal(shareRequest{Action: "invite", Tag: replica.localTag})
+	req := httptest.NewRequest("POST", "/api/v1/sharing", strings.NewReader(string(payload)))
+	res := httptest.NewRecorder()
+	s.serve(g, replica.profile, res, req)
+	var invitation struct{ Code string }
+	if res.Code != 200 || json.Unmarshal(res.Body.Bytes(), &invitation) != nil || invitation.Code == "" {
+		t.Fatalf("first native invitation failed: status %d", res.Code)
+	}
 }
 func TestSharedTaskMembershipAndRetention(t *testing.T) {
 	s := sharingService{path: t.TempDir() + "/sharing.json"}
@@ -148,6 +188,52 @@ func TestSharedTaskMembershipAndRetention(t *testing.T) {
 		t.Fatal("private edit leaked")
 	}
 }
+func TestSharingRejectsAmbiguousHandle(t *testing.T) {
+	alice, sam, other := newTestReplica("alice"), newTestReplica("sam"), newTestReplica("other")
+	alice.people = []*testReplica{sam, other}
+	other.profile.Handle = sam.profile.Handle
+	tag := core.RandomID()
+	alice.edit(tag, "tag", "name", "Errands")
+	g := &gateway{engine: alice}
+	s := sharingService{
+		path:     t.TempDir() + "/sharing.json",
+		gateways: []*gateway{g, {engine: sam}, {engine: other}},
+	}
+	invite := func() *httptest.ResponseRecorder {
+		payload := strings.NewReader(`{"action":"invite","tag":"` + tag + `","handle":" @SAM "}`)
+		req := httptest.NewRequest(http.MethodPost, "/api/sharing", payload)
+		res := httptest.NewRecorder()
+		s.serve(g, alice.profile, res, req)
+		return res
+	}
+	if res := invite(); res.Code != http.StatusServiceUnavailable {
+		t.Fatalf("ambiguous handle returned %d: %s", res.Code, res.Body)
+	}
+	state, err := s.load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Invitations) != 0 {
+		t.Fatal("an invitation was saved for an ambiguous handle")
+	}
+	other.profile.Handle = "other"
+	if res := invite(); res.Code != http.StatusOK {
+		t.Fatalf("unique handle returned %d: %s", res.Code, res.Body)
+	}
+	state, err = s.load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Invitations) != 1 {
+		t.Fatalf("got %d invitations, want 1", len(state.Invitations))
+	}
+	for _, invitation := range state.Invitations {
+		if invitation.Recipient != sam.profile.ID {
+			t.Fatalf("invitation recipient = %q, want %q", invitation.Recipient, sam.profile.ID)
+		}
+	}
+}
+
 func TestSharingInvitationConstraints(t *testing.T) {
 	s := sharingService{path: t.TempDir() + "/sharing.json"}
 	d, _ := s.load()

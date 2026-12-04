@@ -1,3 +1,5 @@
+import {useRecipients} from "./Recipients";
+import {sync} from "./sync";
 import React, { useEffect, useRef, useState, useId } from "react";
 import {
   Data,
@@ -1286,11 +1288,13 @@ export function TaskModal({
   );
 }
 export function TagModal({
+  workspace, connected,
   tag,
   t,
   onClose,
   onSave,
 }: {
+  workspace:string; connected:boolean;
   tag?: Tag;
   t: Text;
   onClose: () => void;
@@ -1301,16 +1305,19 @@ export function TagModal({
     ),
     [error, setError] = useState(""),
     [query, setQuery] = useState("");
+  const recipients = useRecipients(workspace,t);
+  const [busy,setBusy] = useState(false);
+  const [saved,setSaved] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   return (
     <Modal
       title={t(tag ? "editTag" : "newTag")}
-      onClose={onClose}
+      onClose={()=>{if(!busy) onClose()}}
       footer={
         <>
-          <button onClick={onClose}>{t("cancel")}</button>
+          <button disabled={busy} onClick={onClose}>{t("cancel")}</button>
           <button
-            className="primary"
+            className="primary" disabled={busy || recipients.editing}
             onClick={() => form.current?.requestSubmit()}
           >
             {t("save")}
@@ -1322,12 +1329,15 @@ export function TagModal({
         ref={form}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy || recipients.editing || !recipients.confirm()) return;
+          setBusy(true);
           try {
-            await onSave(draft);
+            if (!saved) { await onSave(draft); setSaved(true); }
+            if (recipients.selected.length) { await sync(); await recipients.send(draft.id); }
             onClose();
           } catch (e) {
             setError(e instanceof Error ? e.message : "invalidTag");
-          }
+          } finally {setBusy(false)}
         }}
       >
         {error && (
@@ -1335,6 +1345,7 @@ export function TagModal({
             {t(error)}
           </p>
         )}
+        <fieldset disabled={busy || saved} className="tag-private-fields">
         <Field label={t("tagName")}>
           <input
             autoFocus
@@ -1388,6 +1399,8 @@ export function TagModal({
               </button>
             ))}
         </div>
+        </fieldset>
+        {connected && <fieldset className="tag-private-fields" disabled={busy}>{recipients.picker}</fieldset>}
       </form>
     </Modal>
   );

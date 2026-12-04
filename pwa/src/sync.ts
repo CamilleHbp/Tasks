@@ -3,7 +3,7 @@ import { read, mutate, activateWorkspace, subscribe } from "./storage";
 import { updatePush } from "./push";
 export type SyncStatus =
   "local" | "syncing" | "synced" | "pending" | "offline" | "error" | "signIn";
-let busy = false;
+let pending: Promise<void> | undefined;
 let stream: EventSource | undefined;
 let listener: (s: SyncStatus) => void = () => {};
 export function onSync(fn: typeof listener) {
@@ -50,14 +50,17 @@ function batch(ops: Operation[]) {
   }
   return result;
 }
-export async function sync() {
-  if (busy) return;
+export function sync(): Promise<void> {
+  if (!pending) pending = synchronize().finally(() => { pending = undefined });
+  return pending;
+}
+async function synchronize() {
   const d = await read();
   if (!d.connected) {
     listener("local");
     return;
   }
-  busy = true;
+
   listener("syncing");
   try {
     // A cross-tab lock prevents an older response from replacing a newer projection.
@@ -91,8 +94,6 @@ export async function sync() {
           ? "signIn"
           : "error",
     );
-  } finally {
-    busy = false;
   }
 }
 export async function connect(code: string, address: string) {

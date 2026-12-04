@@ -18,6 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.super12138.todo.R
 import cn.super12138.todo.logic.nextTagColor
 import cn.super12138.todo.ui.pages.settings.SettingsDataCategoryViewModel
+import cn.super12138.todo.logic.sync.SyncRepository
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Empty tag opens creation; a non-empty tag edits the shared identity. */
@@ -42,8 +45,49 @@ fun TagManagementDialog(
     val duplicate = targetName != tag && state.categories.any {
         it != tag && it.trim().equals(targetName, ignoreCase = true)
     }
-    val dismiss = { if (!state.isSaving) onDismiss() }
-    val properties = DialogProperties(dismissOnBackPress = !state.isSaving, dismissOnClickOutside = !state.isSaving)
+    val repo: SyncRepository = org.koin.compose.koinInject()
+    val syncState by repo.status.collectAsState()
+    val scope = rememberCoroutineScope()
+    var recipients by rememberSaveable(tag) { mutableStateOf(arrayListOf<String>()) }
+    var editing by rememberSaveable(tag) { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var saved by rememberSaveable(tag) { mutableStateOf(false) }
+    var connect by rememberSaveable { mutableStateOf(false) }
+    val busy = state.isSaving || sending
+    val dismiss = { if (!busy) onDismiss() }
+    val properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy)
+    val valid = !busy && !editing && targetName.isNotBlank() && (saved || !duplicate) && parseTagColor(color) != null
+    fun invite() {
+        sending = true
+        failed = false
+        scope.launch {
+            try {
+                for (person in recipients.toList()) {
+                    sendRecipient(repo, targetName, person)
+                    recipients = ArrayList(recipients - person)
+                }
+                onDismiss()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { failed = true }
+            finally { sending = false }
+        }
+    }
+    fun save() {
+        confirm = false
+        if (saved) invite()
+        else viewModel.saveTag(tag.takeIf { it.isNotEmpty() }, name, parseTagColor(color)!!, icon) {
+            saved = true
+            onSaved(targetName)
+            if (recipients.isEmpty()) onDismiss() else invite()
+        }
+    }
+    if (confirm) ConfirmNewRecipients(recipients, {confirm = false}, ::save)
+    if (connect && !syncState.state.authenticated) {
+        cn.super12138.todo.ui.pages.settings.SyncConnectionDialog(repo, close = {connect=false})
+        return
+    }
 
     if (confirmDelete) {
         TagDeleteDialog(tag, onDismiss = { confirmDelete = false }, onDeleted = onDismiss,
@@ -61,18 +105,22 @@ fun TagManagementDialog(
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; viewModel.clearError() },
                     label = { Text(stringResource(R.string.tag_name)) },
-                    singleLine = true, enabled = !state.isSaving, isError = duplicate,
+                    singleLine = true, enabled = !busy && !saved, isError = duplicate,
                     supportingText = if (duplicate) ({ Text(stringResource(R.string.tag_name_exists)) }) else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
-                CategoryIconPicker(icon, !state.isSaving) { chosenIcon = it }
-                TagColorPicker(color, onChange = { colorHex = it; viewModel.clearError() }, enabled = !state.isSaving)
+                CategoryIconPicker(icon, !busy && !saved) { chosenIcon = it }
+                TagColorPicker(color, onChange = { colorHex = it; viewModel.clearError() }, enabled = !busy && !saved)
+                if (syncState.state.authenticated) {
+                    RecipientPicker(repo, recipients, !busy, { recipients = ArrayList(it) }, { editing = it })
+                } else TextButton(onClick = {connect=true}) { Text(stringResource(R.string.share_sign_in)) }
+                if (failed) Text(stringResource(R.string.share_retry), color = MaterialTheme.colorScheme.error)
                 state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                if (state.isSaving) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (tag.isNotEmpty()) {
                     HorizontalDivider()
-                    TextButton(onClick = { confirmDelete = true; viewModel.clearError() }, enabled = !state.isSaving,
+                    TextButton(onClick = { confirmDelete = true; viewModel.clearError() }, enabled = !busy && !saved,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
@@ -83,14 +131,11 @@ fun TagManagementDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { viewModel.saveTag(tag.takeIf { it.isNotEmpty() }, name, parseTagColor(color)!!, icon) {
-                    onSaved(targetName); onDismiss()
-                } },
-                enabled = !state.isSaving && name.isNotBlank() && !duplicate && parseTagColor(color) != null
+                onClick = { if (recipients.any { !JSONObject(it).optBoolean("known") }) confirm = true else save() }, enabled = valid
             ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
-            TextButton(onClick = dismiss, enabled = !state.isSaving) { Text(stringResource(R.string.action_cancel)) }
+            TextButton(onClick = dismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) }
         },
         properties = properties
     )

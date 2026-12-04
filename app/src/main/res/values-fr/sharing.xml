@@ -1,4 +1,5 @@
 <resources>
+    <string name="tag_create_and_share">Créer et partager</string>
     <string name="share_tag">Partager le tag</string>
     <string name="shared_tag">Partagé</string>
     <string name="share_invites">Invitations</string>
@@ -28,4 +29,10 @@
         <item quantity="many">%1$d invitations en attente</item>
         <item quantity="other">%1$d invitations en attente</item>
     </plurals>
+    <string name="share_with">Partager avec (facultatif)</string>
+    <string name="share_add">Ajouter le destinataire</string>
+    <string name="share_drop">Retirer @%1$s</string>
+    <string name="share_first">Inviter ces personnes pour la première fois ?</string>
+    <string name="share_sign_in">Se connecter pour partager</string>
+    <string name="share_retry">Tag enregistré. Vérifiez votre connexion et réessayez pour les invitations restantes.</string>
 </resources>

@@ -2,6 +2,9 @@ package cn.super12138.todo.ui.pages.collections
 
 import cn.super12138.todo.ui.components.CategoryCompletionRing
 import cn.super12138.todo.ui.components.CategoryIconStrip
+import androidx.compose.animation.core.animate
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -76,6 +79,8 @@ fun TaskCollectionPage(
     var selecting by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf(listOf<Int>()) }
     var menu by remember { mutableStateOf(false) }
+    var sharingTag by rememberSaveable { mutableStateOf<String?>(null) }
+    sharingTag?.let { TagSharingDialog(tag = it, onClose = { sharingTag = null }) }
     var options by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
@@ -96,20 +101,56 @@ fun TaskCollectionPage(
     val density = LocalDensity.current
     val swipeThreshold = with(density) { 72.dp.toPx() }
     val edgeWidth = with(density) { 24.dp.toPx() }
-    val tagSwipe = if (tagScope != null && toAdjacentTag != null && !selecting && !searching) Modifier.pointerInput(tagScope, orderedTags, direction) {
-        var distance = 0f
-        var fromContent = false
-        detectHorizontalDragGestures(onDragStart = {
-            distance = 0f
-            fromContent = it.x > edgeWidth && it.x < size.width - edgeWidth
-        }, onHorizontalDrag = { _, amount -> if (fromContent) distance += amount },
-            onDragCancel = { distance = 0f }, onDragEnd = {
-                val forward = if (direction == LayoutDirection.Rtl) distance > swipeThreshold else distance < -swipeThreshold
-                val backward = if (direction == LayoutDirection.Rtl) distance < -swipeThreshold else distance > swipeThreshold
-                if (fromContent) (if (forward) nextTag else if (backward) previousTag else null)?.let(toAdjacentTag)
-            })
+    var dragOffset by remember(tagScope) { mutableFloatStateOf(0f) }
+    val logicalSign = if (direction == LayoutDirection.Rtl) -1 else 1
+    val previewTag = if (dragOffset * logicalSign < 0) nextTag else previousTag
+    val tagSwipe = if (tagScope != null && toAdjacentTag != null && !selecting && !searching) {
+        Modifier.pointerInput(tagScope, orderedTags, direction, edgeWidth, swipeThreshold) {
+            kotlinx.coroutines.coroutineScope {
+                var settling: kotlinx.coroutines.Job? = null
+                var fromContent = false
+                fun settle(target: Float, destination: String? = null) {
+                    settling = launch {
+                        animate(dragOffset, target) { value, _ -> dragOffset = value }
+                        destination?.let(toAdjacentTag)
+                        dragOffset = 0f
+                    }
+                }
+                try {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            fromContent = it.x > edgeWidth && it.x < size.width - edgeWidth
+                            if (fromContent) settling?.cancel()
+                        },
+                        onHorizontalDrag = { _, amount ->
+                            if (fromContent) {
+                                val width = size.width.toFloat()
+                                val logical = (dragOffset + amount) * logicalSign
+                                dragOffset = logical.coerceIn(
+                                    if (nextTag != null) -width else 0f,
+                                    if (previousTag != null) width else 0f
+                                ) * logicalSign
+                            }
+                        },
+                        onDragCancel = { if (fromContent) settle(0f) },
+                        onDragEnd = {
+                            if (fromContent) {
+                                val logical = dragOffset * logicalSign
+                                when {
+                                    logical < -swipeThreshold -> settle(-size.width.toFloat() * logicalSign, nextTag)
+                                    logical > swipeThreshold -> settle(size.width.toFloat() * logicalSign, previousTag)
+                                    else -> settle(0f)
+                                }
+                            }
+                        }
+                    )
+                } finally {
+                    settling?.cancel()
+                    dragOffset = 0f
+                }
+            }
+        }
     } else Modifier
-    val listState = rememberLazyListState()
     LaunchedEffect(state.tasks, state.loaded) { if (state.loaded) selected = selected.filter { id -> state.tasks.any { it.id == id } } }
 
     val title = stringResource(if (mode == TaskViewMode.Agenda) R.string.view_agenda else R.string.view_tags)
@@ -176,7 +217,9 @@ fun TaskCollectionPage(
                             Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.action_delete))
                         }
                     } else {
-                        IconButton(onClick = { selecting = true }) {
+                        if (!tagScope.isNullOrEmpty()) IconButton(onClick = { sharingTag = tagScope }) {
+                            Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share_tag))
+                        } else IconButton(onClick = { selecting = true }) {
                             Icon(painterResource(R.drawable.ic_select_all), stringResource(R.string.view_select))
                         }
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
@@ -186,6 +229,9 @@ fun TaskCollectionPage(
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.view_more)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (!tagScope.isNullOrEmpty()) DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.view_select)) },
+                                    onClick = { menu = false; selecting = true })
                                 if (tagScope == null) DropdownMenuItem(text = { Text(stringResource(R.string.view_options)) }, onClick = { menu = false; options = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.page_settings)) }, onClick = { menu = false; toSettings() })
                             }
@@ -270,40 +316,58 @@ fun TaskCollectionPage(
                     }
                 }
                 if (!state.loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
-                LazyColumn(state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                    modifier = Modifier.fillMaxSize().then(tagSwipe)) {
-                    if (state.loaded && (groups.isEmpty() || groups.all { it.tasks.isEmpty() } && query.isNotBlank())) item {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            val unfilteredTag = tagScope != null && query.isBlank() && config.status == TaskStatusFilter.All
-                            Text(stringResource(if (unfilteredTag) R.string.tag_tasks_empty else R.string.view_empty),
-                                style = MaterialTheme.typography.titleMedium)
-                            if (!unfilteredTag) TextButton(onClick = {
-                                query = ""
-                                viewModel.configure { it.copy(
-                                    status = if (tagScope != null) TaskStatusFilter.All else TaskStatusFilter.Open,
-                                    tags = tagScope?.let(::setOf) ?: emptySet()) }
-                            }) { Text(stringResource(R.string.view_clear_filters)) }
-                        }
-                    }
-                    groups.forEach { group ->
-                        val collapsed = tagScope == null && query.isBlank() && group.key in config.collapsed
-                        if (tagScope == null) item(key = "header:" + group.key) {
-                            CollectionHeader(group, state.today, state.colors, collapsed, state.config.emphasizeGroups) {
-                                viewModel.configure { it.copy(collapsed = if (group.key in it.collapsed) it.collapsed - group.key else it.collapsed + group.key) }
+                Box(Modifier.fillMaxSize().clipToBounds().then(tagSwipe)) {
+                    val pages = if (dragOffset != 0f && previewTag != null) listOf(tagScope, previewTag) else listOf(tagScope)
+                    for (pageTag in pages) key(pageTag) {
+                        val pageGroups = if (pageTag == tagScope || pageTag == null) groups else
+                            remember(pageTag, state, config, query, localeConfiguration, scheduling) {
+                                taskGroups(state.tasks, config.copy(tags = setOf(pageTag)), state.today,
+                                    query = query, firstDayOfWeek = scheduling.weekStart(localeConfiguration.locales[0]))
                             }
-                        }
-                        if (!collapsed) {
-                            if (group.tasks.isEmpty()) item(key = "empty:" + group.key) {
-                                Text(stringResource(if (group.date == state.today) R.string.view_today_empty else R.string.view_day_empty),
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.fillMaxWidth().background(groupColor(group, state.colors).copy(alpha = 0.04f))
-                                        .padding(start = 20.dp, top = 16.dp, bottom = 16.dp))
+                        Box(Modifier.fillMaxSize().graphicsLayer {
+                            translationX = dragOffset + when {
+                                pageTag == tagScope -> 0f
+                                pageTag == nextTag -> size.width * logicalSign
+                                else -> -size.width * logicalSign
                             }
-                            items(group.tasks, key = { group.key + ":" + it.id }) { task ->
-                                CollectionTaskRow(task, group, state.today, state.colors, selecting, task.id in selected,
-                                    onClick = { if (selecting) select(task) else toDetail(task) },
-                                    onLongClick = { if (selecting) select(task) else toEdit(task) },
-                                    onComplete = { complete(task) })
+                        }) {
+                            LazyColumn(state = rememberLazyListState(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                                modifier = Modifier.fillMaxSize()) {
+                                if (state.loaded && (pageGroups.isEmpty() || pageGroups.all { it.tasks.isEmpty() } && query.isNotBlank())) item {
+                                    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        val unfilteredTag = pageTag != null && query.isBlank() && config.status == TaskStatusFilter.All
+                                        Text(stringResource(if (unfilteredTag) R.string.tag_tasks_empty else R.string.view_empty),
+                                            style = MaterialTheme.typography.titleMedium)
+                                        if (!unfilteredTag) TextButton(onClick = {
+                                            query = ""
+                                            viewModel.configure { it.copy(
+                                                status = if (pageTag != null) TaskStatusFilter.All else TaskStatusFilter.Open,
+                                                tags = pageTag?.let(::setOf) ?: emptySet()) }
+                                        }) { Text(stringResource(R.string.view_clear_filters)) }
+                                    }
+                                }
+                                pageGroups.forEach { group ->
+                                    val collapsed = pageTag == null && query.isBlank() && group.key in config.collapsed
+                                    if (pageTag == null) item(key = "header:" + group.key) {
+                                        CollectionHeader(group, state.today, state.colors, collapsed, state.config.emphasizeGroups) {
+                                            viewModel.configure { it.copy(collapsed = if (group.key in it.collapsed) it.collapsed - group.key else it.collapsed + group.key) }
+                                        }
+                                    }
+                                    if (!collapsed) {
+                                        if (group.tasks.isEmpty()) item(key = "empty:" + group.key) {
+                                            Text(stringResource(if (group.date == state.today) R.string.view_today_empty else R.string.view_day_empty),
+                                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.fillMaxWidth().background(groupColor(group, state.colors).copy(alpha = 0.04f))
+                                                    .padding(start = 20.dp, top = 16.dp, bottom = 16.dp))
+                                        }
+                                        items(group.tasks, key = { group.key + ":" + it.id }) { task ->
+                                            CollectionTaskRow(task, group, state.today, state.colors, selecting, task.id in selected,
+                                                onClick = { if (selecting) select(task) else toDetail(task) },
+                                                onLongClick = { if (selecting) select(task) else toEdit(task) },
+                                                onComplete = { complete(task) })
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

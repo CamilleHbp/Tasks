@@ -285,6 +285,23 @@ class TaskCollectionUiTest {
         }
     }
 
+    @Test fun draggingPreviewsAdjacentTasksAndCanBeCancelled() {
+        var destination: String? = null
+        show(TaskViewMode.Tags, tagScope = "Home", onAdjacent = { destination = it })
+        val list = compose.onNode(hasScrollAction())
+        list.performTouchInput {
+            down(percentOffset(.8f, .5f))
+            moveTo(percentOffset(.4f, .5f))
+            moveTo(percentOffset(.2f, .5f))
+        }
+        compose.onNodeWithText("Book the train tickets").assertIsDisplayed()
+        compose.runOnIdle { assertNull(destination) }
+        compose.onRoot().performTouchInput { cancel() }
+        compose.onNodeWithText("Book the train tickets").assertDoesNotExist()
+        compose.onNodeWithText("Review the kitchen drawings").assertIsDisplayed()
+        compose.runOnIdle { assertNull(destination) }
+    }
+
     @Test fun tagSwipesAndButtonsVisitAdjacentTags() {
         var destination: String? = null
         show(TaskViewMode.Tags, tagScope = "Home", onAdjacent = { destination = it })
