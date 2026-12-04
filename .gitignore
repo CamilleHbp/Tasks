@@ -34,4 +34,9 @@ google-services.json
 
 .DS_Store
 
+# Native desktop build outputs
+native/**/bin/
+native/**/obj/
+*.msix
+
 update.js

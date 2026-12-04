@@ -25,6 +25,11 @@ object TaskRules {
         require(task.tags.size <= 100 && task.tags.distinct().size == task.tags.size) { "invalidTask" }
         require(task.checklist.size <= 500 && task.checklist.map { it.id }.distinct().size == task.checklist.size &&
             task.checklist.all { it.id.isNotBlank() && it.title.isNotBlank() && it.title.length <= 16000 }) { "invalidChecklist" }
+        require(task.images.map { it.id }.distinct().size == task.images.size && task.images.all {
+            it.id.length == 36 && runCatching { UUID.fromString(it.id) }.isSuccess &&
+                it.step.length <= 128 && !it.step.contains('\n') && it.data.length <= 120000 &&
+                it.data.startsWith("UklGR") && runCatching { java.util.Base64.getDecoder().decode(it.data) }.isSuccess
+        }) { "invalidImage" }
         val date = if (task.dueDate.isEmpty()) null else runCatching { LocalDate.parse(task.dueDate) }.getOrNull()
         require(task.dueDate.isEmpty() || date != null && date.year in 1..9999) { "invalidDate" }
         require(task.dueTime.isEmpty() || date != null && runCatching {

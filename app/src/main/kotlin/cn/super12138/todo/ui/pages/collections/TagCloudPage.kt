@@ -59,19 +59,24 @@ fun TagCloudPage(
     LaunchedEffect(viewModel, error) { viewModel.errors.collect { snackbar.showSnackbar(error) } }
     val repo: cn.super12138.todo.logic.sync.SyncRepository = org.koin.compose.koinInject()
     val sync by repo.status.collectAsStateWithLifecycle()
-    var shared by remember { mutableStateOf(emptySet<String>()) }
+    val account = sync.state.workspace
+    var shared by remember(sync.state.authenticated, account) { mutableStateOf(emptySet<String>()) }
+    var invitationCount by remember(sync.state.authenticated, account) { mutableIntStateOf(0) }
     var shareTag by rememberSaveable { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(sync.state.authenticated, sync.state.workspace, state.tags, refresh) {
-        if (!sync.state.authenticated) shared = emptySet()
-        else while (true) {
-            runCatching { repo.tagSharing("list").getJSONObject("tagsByName").keys().asSequence().toSet() }.onSuccess { shared = it }
+        if (!sync.state.authenticated) return@LaunchedEffect
+        while (true) {
+            runCatching { repo.tagSharing("list") }.onSuccess { result ->
+                shared = result.getJSONObject("tagsByName").keys().asSequence().toSet()
+                invitationCount = result.optJSONArray("invitations")?.length() ?: 0
+            }
             kotlinx.coroutines.delay(20000)
         }
     }
     shareTag?.let { TagSharingDialog(it.ifEmpty { null },repo,{shareTag=null},{refresh++}) }
     TagCloudContent(state, toTasks, viewModel::setFavorite, viewModel::reorderTags,
-        { editing = it }, { if(it in shared) shareTag=it else deleting=it }, toSettings, viewModel::dismissGestureHint, snackbar, shared = shared, onShare = if(sync.state.authenticated) ({ shareTag=it }) else null, syncIndicator = { cn.super12138.todo.ui.components.AppSyncStatusButton() })
+        { editing = it }, { if(it in shared) shareTag=it else deleting=it }, toSettings, viewModel::dismissGestureHint, snackbar, shared = shared, invitationCount = invitationCount, onShare = if(sync.state.authenticated) ({ shareTag=it }) else null, syncIndicator = { cn.super12138.todo.ui.components.AppSyncStatusButton() })
     editing?.let { tag ->
         TagManagementDialog(tag, onDismiss = { editing = null }, initialColor = state.colors[tag],
             viewModel = tagEditorViewModel)
@@ -94,6 +99,7 @@ internal fun TagCloudContent(
     onDismissHint: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     shared: Set<String> = emptySet(),
+    invitationCount: Int = 0,
     onShare: ((String) -> Unit)? = null,
     syncIndicator: @Composable () -> Unit = {}
 ) {
@@ -116,7 +122,20 @@ internal fun TagCloudContent(
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(painterResource(R.drawable.ic_search), stringResource(R.string.tag_search))
                     }
-                    onShare?.let { TextButton(onClick={it("")}) { Text(stringResource(R.string.share_invites)) } }
+                    onShare?.let { open ->
+                        val label = if (invitationCount > 0) {
+                            pluralStringResource(R.plurals.pending_invitations, invitationCount, invitationCount)
+                        } else stringResource(R.string.share_invites)
+                        IconButton(onClick = { open("") }) {
+                            BadgedBox(badge = {
+                                if (invitationCount > 0) Badge(Modifier.clearAndSetSemantics {}) {
+                                    Text(NumberFormat.getIntegerInstance().format(invitationCount))
+                                }
+                            }) {
+                                Icon(painterResource(R.drawable.ic_share), label)
+                            }
+                        }
+                    }
                     syncIndicator()
                     Box {
                         IconButton(onClick = { menu = true }) {
@@ -359,8 +378,9 @@ private fun TagCloudPill(
         ) {
             cn.super12138.todo.ui.components.TagArtwork(name, Modifier.size(28.dp).clearAndSetSemantics {})
             if (favorite) Icon(painterResource(R.drawable.ic_star), null, Modifier.size(16.dp), tint = foreground)
-            Text(if(shared) "$name · $sharedLabel" else name, color = foreground, style = MaterialTheme.typography.labelLarge,
+            Text(name, color = foreground, style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
+            if (shared) Icon(painterResource(R.drawable.ic_share), null, Modifier.size(16.dp), tint = foreground)
             Text(number, color = foreground, style = MaterialTheme.typography.labelLarge.copy(
                 fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), modifier = Modifier.clearAndSetSemantics {})
         }

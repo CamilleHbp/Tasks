@@ -104,8 +104,12 @@ fun TaskEditorPage(
 
     fun closeEditor() {
         if (uiState.isSaving) return
+        if (task == null) {
+            if (viewModel.isModified()) abandonFailed = true else onNavigateUp()
+            return
+        }
         if (uiState.saveFailed) { abandonFailed = true; return }
-        if (uiState.content.isBlank() && (task != null || viewModel.isModified())) {
+        if (uiState.content.isBlank()) {
             validate = true
             scope.launch {
                 listState.scrollToItem(0)
@@ -182,7 +186,12 @@ fun TaskEditorPage(
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
                     Box(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        TextButton(
+                        if (task == null) Button(
+                            enabled = !uiState.isSaving && uiState.content.isNotBlank(),
+                            onClick = viewModel::finishEditing,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) { Text(stringResource(R.string.editor_create_task)) }
+                        else TextButton(
                             enabled = !uiState.isSaving && viewModel.isModified(),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             onClick = {
@@ -239,6 +248,7 @@ fun TaskEditorPage(
                             Text(stringResource(R.string.editor_add_details), Modifier.padding(start = 8.dp))
                         }
                     }
+                    cn.super12138.todo.ui.components.TaskImages(uiState.images, "", uiState.content, viewModel::addImage, viewModel::removeImage)
                 }
                 item(key = "subtasks-heading") {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -272,6 +282,7 @@ fun TaskEditorPage(
                                 }
                             }
                         })
+                    cn.super12138.todo.ui.components.TaskImages(uiState.images, item.id, item.content, viewModel::addImage, viewModel::removeImage)
                 }
                 item(key = "subtask-composer") {
                     SubtaskComposer(

@@ -221,6 +221,13 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		problem(w, 401, "sign_in_required")
 		return
 	}
+	if r.URL.Path == "/api/v1/image" {
+		workspace := s.account.Bundle.Root.Id
+		s.mu.Unlock()
+		defer s.mu.Lock()
+		s.image(w, r, workspace)
+		return
+	}
 	if r.URL.Path == "/api/v1/profile" {
 		s.profile(w, r)
 		return

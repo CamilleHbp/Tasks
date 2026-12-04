@@ -37,6 +37,7 @@ class EditorViewModel(
 ) : ViewModel() {
     private var initialState = TaskEditorUiState(
         content = initialTask?.content.orEmpty(),
+        images = initialTask?.images.orEmpty(),
         details = initialTask?.details.orEmpty(),
         subtasks = initialTask?.subtasks.orEmpty(),
         tags = initialTask?.taskTags.orEmpty(),
@@ -60,7 +61,7 @@ class EditorViewModel(
         state.copy(schedulingPreferences = preferences)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialState)
 
-    private var creationDefaultsApplied = false
+    private var creationDefaults: kotlinx.coroutines.Job? = null
     private var creationState = initialState
 
     private val writes = Channel<Unit>(Channel.CONFLATED)
@@ -71,7 +72,7 @@ class EditorViewModel(
 
     private fun edit(change: (TaskEditorUiState) -> TaskEditorUiState) {
         localUiState.update { change(it).copy(saveFailed = false) }
-        writes.trySend(Unit)
+        if (initialTask != null) writes.trySend(Unit)
     }
 
     init {
@@ -80,6 +81,7 @@ class EditorViewModel(
                 // Coalesce typing before waking Room, sync and the launcher widgets.
                 if (!localUiState.value.isSaving) delay(180)
                 writes.tryReceive()
+                creationDefaults?.join()
                 val state = localUiState.value
                 try {
                     persist(state)
@@ -106,9 +108,8 @@ class EditorViewModel(
     }
 
     fun setCreationDefaults(category: String, dueDateMillis: Long?) {
-        if (initialTask != null || creationDefaultsApplied) return
-        creationDefaultsApplied = true
-        viewModelScope.launch {
+        if (initialTask != null || creationDefaults != null) return
+        creationDefaults = viewModelScope.launch {
             val rollover = settingsRepository.rolloverDefaultFlow.first()
             val minutes = if (dueDateMillis != null) settingsRepository.defaultDueTimeFlow.first() else null
             val state = localUiState.value.copy(rollover = rollover, tags = listOf(category).filter { it.isNotBlank() },
@@ -116,11 +117,12 @@ class EditorViewModel(
             creationState = initialState.copy(rollover = rollover, tags = state.tags, dueDateMillis = state.dueDateMillis,
                 dueTimeMinutes = state.dueTimeMinutes)
             localUiState.value = state
-            if (isModified()) writes.trySend(Unit)
         }
     }
 
     fun setContentText(content: String) = edit { it.copy(content = content) }
+    fun addImage(image: studio.camille.vervetwodo.integration.TaskImage) = edit { it.copy(images = it.images + image) }
+    fun removeImage(id: String) = edit { state -> state.copy(images = state.images.filterNot { it.id == id }) }
     fun setDetailsText(details: String) = edit { it.copy(details = details) }
     fun addSubtask() = edit {
         it.copy(subtasks = it.subtasks + cn.super12138.todo.logic.database.Subtask(content = ""))
@@ -199,7 +201,7 @@ class EditorViewModel(
     fun isModified(): Boolean {
         val state = localUiState.value
         val initial = if (initialTask == null) creationState else initialState
-        return state.content != initial.content || state.details != initial.details ||
+        return state.images != initial.images || state.content != initial.content || state.details != initial.details ||
             state.tags != initial.tags || state.category.isNotBlank() || state.priority != initial.priority ||
             state.isCompleted != initial.isCompleted || state.dueDateMillis != initial.dueDateMillis ||
             state.dueTimeMinutes != initial.dueTimeMinutes || state.subtasks != initial.subtasks ||
@@ -214,10 +216,10 @@ class EditorViewModel(
         edit { baseline }
     }
 
-    fun retry() = edit { it }
+    fun retry() { if (initialTask == null) finishEditing() else edit { it } }
 
     fun finishEditing() {
-        if (localUiState.value.isSaving) return
+        if (localUiState.value.isSaving || initialTask == null && localUiState.value.content.isBlank()) return
         localUiState.update { it.copy(isSaving = true, saveFailed = false) }
         writes.trySend(Unit)
     }
@@ -241,7 +243,7 @@ class EditorViewModel(
             createdAtMillis = System.currentTimeMillis())).copy(content = title, details = state.details,
             tags = if (tags == initialTask?.taskTags) initialTask.tags else tags,
             category = if (tags == initialTask?.taskTags) initialTask.category else tags.firstOrNull().orEmpty(),
-            subtasks = steps,
+            subtasks = steps, images = state.images.filter { image -> image.step.isEmpty() || steps.any { it.id == image.step } },
             priority = state.priority.value, dueDateMillis = state.dueDateMillis, dueTimeMinutes = state.dueTimeMinutes,
             rollover = state.rollover, recurrence = state.recurrence?.encode(), isCompleted = state.isCompleted)
         if (next == previous) return

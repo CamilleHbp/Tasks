@@ -6,6 +6,7 @@ data class TaskEditorUiState(
     val content: String = "",
     val category: String = "",
     val tags: List<String> = emptyList(),
+    val images: List<studio.camille.vervetwodo.integration.TaskImage> = emptyList(),
     val details: String = "",
     val subtasks: List<cn.super12138.todo.logic.database.Subtask> = emptyList(),
     val subtaskDraft: String = "",

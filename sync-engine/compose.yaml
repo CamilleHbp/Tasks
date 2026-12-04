@@ -6,6 +6,11 @@ services:
     read_only: true
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
+    environment:
+      TASK_IMAGES_BUCKET_URL: ${TASK_IMAGES_BUCKET_URL:-https://camille-studio-tasks.s3.fr-par.scw.cloud}
+      TASK_IMAGES_REGION: ${TASK_IMAGES_REGION:-fr-par}
+      TASK_IMAGES_ACCESS_KEY: ${TASK_IMAGES_ACCESS_KEY:-}
+      TASK_IMAGES_SECRET_KEY: ${TASK_IMAGES_SECRET_KEY:-}
     volumes:
       - /srv/homeserver/data/vervetwodo:/data
     networks: [web]

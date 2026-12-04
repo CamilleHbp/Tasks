@@ -227,3 +227,18 @@ test("CSV neutralizes spreadsheet formula injection", () => {
 });
 test("English and French keys match", () =>
   assert.deepEqual(Object.keys(en).sort(), Object.keys(fr).sort()));
+
+test("images survive backup and sync, and removal leaves other owners intact", () => {
+  const local = initial(), peer = initial(), restored = initial();
+  const step = { id: uuid(), title: "Check measurements", completed: false };
+  const photos = ["", step.id].map(owner => ({ id: uuid(), step: owner, data: "UklGRqoAAABXRUJQVlA4WAoAAAAQAAAABwAABwAAQUxQSDUAAAABYBTbdpOXpilRWAE7/BVtDzKahrQd0RARE4BOs6waYNO1H+cAlXNKOQl8rbV2oyMQ0WzxDwBWUDggTgAAANABAJ0BKggACAACADQlmAJ0a4ACg58AAP5OPe5gk1UE94urVzvzcBGh8iRY+dy9TW7O6uY7CDf2wOPGa99cD3uvmRDfSIv4mQ933AAAAA==" }));
+  const original = { ...task(), checklist: [step], images: photos };
+  commit(local, [original]);
+  project(peer, local.records);
+  assert.deepEqual(peer.tasks[0].images?.find(i => i.step === step.id), photos[1]);
+  importBackup(restored, backup(peer));
+  assert.deepEqual(restored.tasks[0].images, peer.tasks[0].images);
+  commit(local, [{ ...original, images: [photos[0]], checklist: [] }]);
+  project(peer, local.records);
+  assert.deepEqual(peer.tasks[0].images, [photos[0]]);
+});

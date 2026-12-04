@@ -1,0 +1,338 @@
+[
+  {
+    "id": "cinema",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: a simple black clapperboard with cream diagonal stripes, a coral lower panel",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-0ee0daf2-8fa6-468f-bd6a-fc3159152701.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "personal",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one coral heart with a small sage leaf tucked behind it",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-fb9593a7-3023-408e-9099-e61189be76cd.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "work",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one apricot briefcase with a sage flap and simple central clasp",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-17a39a84-de37-4b01-a7f9-82f017a015eb.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "house",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: a small cream house with a coral pitched roof and sage door",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-15aa5516-df1f-4515-b892-30f95060cee1.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "building",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one simple three-floor apricot building with six large sage windows, no surroundings",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-ff5b2f04-8cc2-49e4-8228-23a29b6a327d.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "computer",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one open sage laptop with a cream screen and apricot keyboard base",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-6a3bc796-6845-402f-987b-032a1062c4f7.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "web",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one sage globe with two simple cream meridian lines and one small coral arrow cursor",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-6d4c4d3e-a4e5-4a33-91c3-fdd7f2d4ad84.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "travel",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one apricot suitcase with a sage handle and a coral luggage tag",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-b5730bb8-5f28-4c97-9d9c-82e7daaffe01.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "health",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one cream medical bag with a sage handle and a coral plus symbol",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-92fef490-7116-4083-a7dc-1d9b9c0dd8bf.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "learning",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one open cream book with a sage cover and coral bookmark",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-45208a97-bb42-4103-8361-ff7f0283521f.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "finance",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: One apricot wallet with a sage flap and a single plain coral coin peeking out. Wallet body must be clean, uniform apricot with no marks, symbols, shadows, stains, letters or patches.",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-a7b3809f-812f-48ba-8787-54eda38816d2.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "music",
+    "prompt": "Create one original task category icon for VerveTwoDo. Reference images are STYLE REFERENCES ONLY: match their bold aubergine-brown outline weight, flat rounded silhouettes, and restrained finish. Crisp flat illustration, 2–3 solid fills, rounded joins, at most one hard-edged shadow shape. No gradients, texture, watercolor, speckle, gloss, 3D lighting, drop shadow or background badge. Genuine transparent alpha background. Center a single compact symbol occupying 80% of a square canvas, recognizable at 28–48px. Palette: aubergine #4c3445 outlines, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few interior details. No faces, text, letters, branding, tiny garnish. Subject: one pair of sage over-ear headphones with apricot ear pads",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-1815bd79-4eeb-49e0-9cdb-1f5b27603fb4.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "groceries/web/src/assets/categories/household.webp",
+      "groceries/web/src/assets/categories/nonfood.webp"
+    ]
+  },
+  {
+    "id": "chores",
+    "source": "/Users/camille/Dev/Personal/groceries/web/src/assets/categories/household.webp",
+    "origin": "Existing Groceries illustration, converted to PNG",
+    "originalProvenance": {
+      "prompt": "Create one original grocery category icon for Pantry. The supplied Pantry tomato-and-carrot icon is a STYLE REFERENCE ONLY: match its bold outline weight, palette, simple rounded silhouettes and restrained finish exactly. Draw a different subject into crisp flat illustration, with 2–3 solid color fills, consistent aubergine-brown outline, rounded joins, at most one hard-edged shadow shape. No gradients, no texture, no watercolor, no painterly speckle, no gloss, no 3D lighting, no drop shadow, no background badge. Transparent alpha background. Center a single compact symbol occupying about 75% of square canvas. It must read immediately at 48px. Palette: aubergine #4c3445 outlines, sage #8ca788, warm coral #d66b50, apricot #e6ae67, cream #f4e6c8; appropriate natural colors sparingly. Deliberate simple contours, few interior details, no faces, text, letters, branding or tiny garnish. All food is VEGAN. Subject: one sage dishwashing pump bottle beside a simple apricot sponge.",
+      "createdAt": "2026-10-11T15:37:39.175362+00:00"
+    }
+  },
+  {
+    "id": "shopping",
+    "source": "/Users/camille/Dev/Personal/groceries/web/src/assets/categories/nonfood.webp",
+    "origin": "Existing Groceries illustration, converted to PNG",
+    "originalProvenance": {
+      "prompt": "Create one original grocery category icon for Pantry. The supplied Pantry tomato-and-carrot icon is a STYLE REFERENCE ONLY: match its bold outline weight, palette, simple rounded silhouettes and restrained finish exactly. Draw a different subject into crisp flat illustration, with 2–3 solid color fills, consistent aubergine-brown outline, rounded joins, at most one hard-edged shadow shape. No gradients, no texture, no watercolor, no painterly speckle, no gloss, no 3D lighting, no drop shadow, no background badge. Transparent alpha background. Center a single compact symbol occupying about 75% of square canvas. It must read immediately at 48px. Palette: aubergine #4c3445 outlines, sage #8ca788, warm coral #d66b50, apricot #e6ae67, cream #f4e6c8; appropriate natural colors sparingly. Deliberate simple contours, few interior details, no faces, text, letters, branding or tiny garnish. All food is VEGAN. Subject: a single EMPTY kraft-paper shopping bag representing non-food shopping, seen straight on. Warm apricot opaque solid body, two cream cord handles and one cream folded side panel. No green at all. No food, no contents, no emblem, no logo, no markings. Entire body is fully opaque. Transparent outside only.",
+      "createdAt": "2026-10-11T15:37:36.107599+00:00"
+    }
+  },
+  {
+    "id": "cooking",
+    "source": "/Users/camille/Dev/Personal/groceries/web/src/assets/categories/spices.webp",
+    "origin": "Existing Groceries illustration, converted to PNG",
+    "originalProvenance": {
+      "prompt": "Create one original grocery category icon for Pantry. The supplied Pantry tomato-and-carrot icon is a STYLE REFERENCE ONLY: match its bold outline weight, palette, simple rounded silhouettes and restrained finish exactly. Draw a different subject into crisp flat illustration, with 2–3 solid color fills, consistent aubergine-brown outline, rounded joins, at most one hard-edged shadow shape. No gradients, no texture, no watercolor, no painterly speckle, no gloss, no 3D lighting, no drop shadow, no background badge. Transparent alpha background. Center a single compact symbol occupying about 75% of square canvas. It must read immediately at 48px. Palette: aubergine #4c3445 outlines, sage #8ca788, warm coral #d66b50, apricot #e6ae67, cream #f4e6c8; appropriate natural colors sparingly. Deliberate simple contours, few interior details, no faces, text, letters, branding or tiny garnish. All food is VEGAN. Subject: one curved red chilli with green stem alongside a small golden spice jar, no labels.",
+      "createdAt": "2026-10-11T15:37:40.675102+00:00"
+    }
+  },
+  {
+    "id": "groceries",
+    "source": "/Users/camille/Dev/Personal/groceries/web/src/assets/categories/other.webp",
+    "origin": "Existing Groceries illustration, converted to PNG",
+    "originalProvenance": {
+      "prompt": "Create one original grocery category icon for Pantry. The supplied Pantry tomato-and-carrot icon is a STYLE REFERENCE ONLY: match its bold outline weight, palette, simple rounded silhouettes and restrained finish exactly. Draw a different subject into crisp flat illustration, with 2–3 solid color fills, consistent aubergine-brown outline, rounded joins, at most one hard-edged shadow shape. No gradients, no texture, no watercolor, no painterly speckle, no gloss, no 3D lighting, no drop shadow, no background badge. Transparent alpha background. Center a single compact symbol occupying about 75% of square canvas. It must read immediately at 48px. Palette: aubergine #4c3445 outlines, sage #8ca788, warm coral #d66b50, apricot #e6ae67, cream #f4e6c8; appropriate natural colors sparingly. Deliberate simple contours, few interior details, no faces, text, letters, branding or tiny garnish. All food is VEGAN. Subject: one empty apricot grocery basket with sage handle, just three large weave divisions.",
+      "createdAt": "2026-10-11T15:37:43.664726+00:00"
+    }
+  },
+  {
+    "id": "gardening",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one coral terracotta flowerpot with two broad sage green leaves and a cream rim",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-b7a2a522-a2ec-48c0-9809-4fa312bb508a.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "pets",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one sage paw print with one large rounded pad and four smaller pads",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-bd232ab0-e512-4353-bdc4-cf0f983e65bf.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "sport",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one simple apricot dumbbell with a sage handle, bold compact silhouette",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-333caa65-cf95-40f9-b178-bd4d23dbea53.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "cycling",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one simple coral bicycle, two bold cream wheels, sage saddle, very few details",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-453e71e7-3755-4d45-b2aa-4fd0c1fddffb.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "car",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one compact coral car seen from the front, cream windshield and two round headlights",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-df34426b-292d-458c-a7e2-8f6d0e901e2a.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "repairs",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one diagonal sage wrench with a rounded apricot handle grip",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-d38b7455-7485-49b6-af0d-f4f11560666c.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "laundry",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one cream washing machine with a large sage circular door and a coral control",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-5ae04bf0-baeb-4cc7-8a24-fbd32769fc16.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "mail",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one cream closed envelope with a coral folded flap",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-961f996c-282d-4354-8749-65390fb74d4a.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "phone",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one upright sage smartphone with a cream screen and one coral home button",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-ee5e8b9d-be9b-45b3-a6bf-1bbbca0e11b8.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "photography",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one apricot compact camera with a large sage lens and a small coral shutter button",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-5d2bb07c-6363-496d-926a-a93b917df567.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "art",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one cream artist palette with three large coral sage apricot paint spots and a simple sage paintbrush",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-b36b144e-180c-48ee-8705-3f29a349ee23.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "gaming",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one sage game controller with a cream directional cross and two coral buttons",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-b0cf0336-b4ef-4bc7-8e12-90d4d5298c66.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "gifts",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one apricot gift box with a broad coral ribbon and simple two-loop bow",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-2cf07f2a-398d-478f-82ce-a0b8984b1908.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "family",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: two simple rounded adult and child bust silhouettes side by side, sage and coral clothing, cream circular heads, no faces",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-c5654d5a-2da7-49e1-bbbb-3a1df365d31c.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "coffee",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one cream coffee cup with a sage handle on an apricot saucer and one coral rising steam stroke",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-85528095-d257-4196-96c9-5a7227e5e3ba.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "paperwork",
+    "prompt": "Create one original task category icon for VerveTwoDo. The supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. A simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one cream document with a folded corner, two broad sage horizontal lines and a small coral check mark",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-7dfcc929-0e94-4380-bb15-91b5ce32ff51.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/work.png"
+    ]
+  },
+  {
+    "id": "tree",
+    "prompt": "Create one original task category icon for VerveTwoDo. Supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. Simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one healthy deciduous forest tree, a broad rounded sage-green canopy with three large lobes, sturdy warm apricot trunk and two simple branches. This tree is for the Forêts Agir task category. No pot, no ground line, no additional objects.",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-22db672f-be0e-45eb-b13d-5c0ae5cf8c4b.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/gardening.png"
+    ]
+  },
+  {
+    "id": "rock",
+    "prompt": "Create one original task category icon for VerveTwoDo. Supplied images are STYLE REFERENCES ONLY. Match their bold aubergine-brown outlines, rounded silhouettes, warm restrained fills and proportions. Simple compact flat illustration, two or three main fills, rounded joins. No texture, speckle, gradients, glossy or 3D treatment, background badge, cast shadow, text, letters, logo or watermark. Genuine transparent alpha background. Single centered object occupies about 80% of a square canvas, readable at 28–48px. Palette: aubergine #4c3445 outline, sage #8ca788, coral #d66b50, apricot #e6ae67, cream #f4e6c8. Few large interior details. Subject: one solid natural rock / boulder, low asymmetrical rounded angular silhouette with three broad facets, warm cream main face, muted sage side face and apricot small upper face. This rock is for the Nos Futurs task category. Clearly a stone, not a gemstone or mountain; no sparkle, no plants, no ground line, no additional objects.",
+    "source": "/Users/camille/.codex/generated_images/01a13eb0-dc6e-7431-998f-5d600a97c031/exec-bfd9a4c2-d832-4461-9cbc-788a1f8317a0.png",
+    "tool": "built-in image_gen",
+    "styleReferences": [
+      "design/category-icons/assets/house.png",
+      "design/category-icons/assets/gardening.png"
+    ]
+  }
+]

@@ -43,7 +43,7 @@ test("changing sync URL keeps pending edits and saved tasks with their original 
   await page.goto("/");
   await page.locator(".new-task").click();
   await page.getByLabel("Title",{exact:true}).fill("Private sample on the first server");
-  await page.getByRole("button",{name:"Close",exact:true}).last().click();
+  await page.getByRole("button",{name:"Create task",exact:true}).last().click();
   await page.locator(".sync-pill").click();
   const field=page.getByLabel("Sync URL",{exact:true});
   await expect(field).toHaveValue(primary);

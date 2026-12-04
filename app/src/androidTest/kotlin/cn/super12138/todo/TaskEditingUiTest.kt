@@ -70,7 +70,9 @@ class TaskEditingUiTest {
             val localized = remember { context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply {
                 setLocale(if (frenchDark) java.util.Locale.FRENCH else java.util.Locale.ENGLISH)
             }) }
-            CompositionLocalProvider(LocalContext provides localized, LocalResources provides localized.resources,
+            val registryOwner = androidx.activity.compose.LocalActivityResultRegistryOwner.current!!
+            CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides registryOwner,
+                LocalContext provides localized, LocalResources provides localized.resources,
                 LocalConfiguration provides localized.resources.configuration,
                 LocalDensity provides Density(LocalDensity.current.density, if (frenchDark) 1.3f else 1f),
                 LocalSoftwareKeyboardController provides if (realKeyboard) LocalSoftwareKeyboardController.current else object : SoftwareKeyboardController {
@@ -123,6 +125,7 @@ class TaskEditingUiTest {
         withTimeout(5_000) { fresh.uiState.first { it.rollover } }
         fresh.setRollover(false)
         fresh.setContentText("Opt out")
+        fresh.finishEditing()
         withTimeout(5_000) { repo.getAllTasks().first { rows -> rows.any { it.content == "Opt out" } } }
         assertFalse(database.taskDao().getTasksForTagUpdate().first { it.content == "Opt out" }.rollover)
         collect.cancel()
@@ -138,7 +141,7 @@ class TaskEditingUiTest {
         capture("rollover-enabled")
     }
 
-    @Test fun newTaskKeepsOneIdentityUntilRevertedAndCanBeCreatedAgain() = runBlocking {
+    @Test fun newTaskStaysInDraftUntilExplicitCreation() = runBlocking {
         val repo = TaskRepository(database.taskDao())
         val fresh = EditorViewModel(null, repo, settings, TagRepository(settings, repo), ConfettiController())
         store.put("new-task", fresh)
@@ -146,14 +149,12 @@ class TaskEditingUiTest {
             repo.getAllTasks().first { rows -> rows.any { it.content == title } }.single { it.content == title }
         }
         fresh.setContentText("First title")
-        val created = awaitTitle("First title")
-        fresh.setContentText("Second title")
-        assertEquals(created.id, awaitTitle("Second title").id)
-        fresh.revertAll()
-        withTimeout(5_000) { repo.getAllTasks().first { rows -> rows.none { it.id == created.id } } }
+        delay(400)
+        assertFalse(repo.getAllTasks().first().any { it.content == "First title" })
         fresh.setContentText("Final title")
+        fresh.finishEditing()
+        fresh.finishEditing()
         val finalTask = awaitTitle("Final title")
-        assertNotEquals(created.syncId, finalTask.syncId)
         val reopened = EditorViewModel(finalTask, repo, settings, TagRepository(settings, repo), ConfettiController())
         store.put("reopened-task", reopened)
         assertFalse(reopened.isModified())

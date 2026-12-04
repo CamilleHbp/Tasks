@@ -4,6 +4,10 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.flow.first
+import cn.super12138.todo.logic.TaskRepository
+import org.koin.compose.koinInject
 import androidx.compose.runtime.remember
 import cn.super12138.todo.logic.database.TaskEntity
 import cn.super12138.todo.ui.pages.detail.TaskDetailViewModel
@@ -96,7 +100,7 @@ fun TopNavigation(
                         mode = cn.super12138.todo.logic.model.TaskViewMode.Agenda,
                         toAdd = { backStack.add(VerveDoScreen.Editor.Add()) },
                         toDetail = { backStack.add(VerveDoScreen.TaskDetail(it.id)) },
-                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it)) },
+                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it.id)) },
                         toSettings = { backStack.add(VerveDoScreen.Settings.Main) }
                     )
                 }
@@ -126,7 +130,7 @@ fun TopNavigation(
                         onBack = ::onBack,
                         toAdd = { backStack.add(VerveDoScreen.Editor.Add(initialTag = args.tagScope.orEmpty())) },
                         toDetail = { backStack.add(VerveDoScreen.TaskDetail(it.id,args.tagScope)) },
-                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it,args.tagScope)) },
+                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it.id,args.tagScope)) },
                         toSettings = { backStack.add(VerveDoScreen.Settings.Main) }
                     )
                 }
@@ -142,7 +146,7 @@ fun TopNavigation(
                         taskId = args.taskId,
                         onBack = ::onBack,
                         onEdit = { before ->
-                            val route = VerveDoScreen.Editor.Edit(before,args.tagScope)
+                            val route = VerveDoScreen.Editor.Edit(before.id,args.tagScope)
                             editResults[route] = { after -> detail.recordEdit(before, after) }
                             backStack.add(route)
                         }
@@ -150,8 +154,13 @@ fun TopNavigation(
                 }
 
                 entry<VerveDoScreen.Editor.Edit>(metadata = editorTransition()) { editorArgs ->
-                    TaskEditPage(
-                        task = editorArgs.task, tagScope = editorArgs.tagScope,
+                    val repository: TaskRepository = koinInject()
+                    val task = produceState<TaskEntity?>(null, editorArgs.taskId) {
+                        value = repository.observeTask(editorArgs.taskId).first()
+                        if (value == null) onBack()
+                    }.value
+                    if (task != null) TaskEditPage(
+                        task = task, tagScope = editorArgs.tagScope,
                         onEdited = { editResults.remove(editorArgs)?.invoke(it) },
                         onNavigateUp = ::onBack
                     )

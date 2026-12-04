@@ -28,6 +28,7 @@ data class TaskEntity(
     @ColumnInfo(name = "time_zone", defaultValue = "''") val timeZone: String = "",
     @ColumnInfo(name = "sync_parent", defaultValue = "''") val syncParent: String = "",
     @ColumnInfo(name = "sync_deleted", defaultValue = "0") val syncDeleted: Boolean = false,
+    @ColumnInfo(name = "images", defaultValue = "'[]'") val images: List<studio.camille.vervetwodo.integration.TaskImage> = emptyList(),
     @ColumnInfo(name = "sync_retracted", defaultValue = "0") val syncRetracted: Boolean = false,
 )
 

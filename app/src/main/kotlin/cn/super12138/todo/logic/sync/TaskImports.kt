@@ -41,7 +41,7 @@ class TaskImports(private val dao: TaskDao, private val tags: SyncedTags) {
                 }
             }
             val json = java.io.File(directory, "tasks.json")
-            val data = if (json.exists()) { require(json.length() <= 3 * 1024 * 1024); json.readText() }
+            val data = if (json.exists()) { require(json.length() <= 64 * 1024 * 1024); json.readText() }
                 else legacy(java.io.File(directory, Constants.DB_NAME))
             // Validate everything before the transaction changes the application store.
             Backups.import(WidgetSnapshot(), data)

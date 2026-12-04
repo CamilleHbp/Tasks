@@ -6,6 +6,9 @@ test("invitation link previews the inviter and tag before accepting", async ({
   const origin = "https://primary.example";
   const code = "example.single-use-secret";
   let accepted = false;
+  const pending = ["Garden", "Work"].map((name) => ({
+    id: name, name, inviter: { id: "alex", name: "Alex", handle: "alex" },
+  }));
   await page.route("**/.well-known/vervetwodo-sync", (r) =>
     r.fulfill({ json: { syncOrigin: origin } }),
   );
@@ -28,11 +31,16 @@ test("invitation link previews the inviter and tag before accepting", async ({
         });
       }
       if (body.action === "accept") {
-        expect(body.code).toBe(code);
-        accepted = true;
+        if (body.code) {
+          expect(body.code).toBe(code);
+          accepted = true;
+        } else {
+          expect(body.invitation).toBe(pending[0].id);
+          pending.shift();
+        }
         return r.fulfill({ json: { ok: true } });
       }
-      return r.fulfill({ json: { tags: {}, invitations: [] } });
+      return r.fulfill({ json: { tags: {}, invitations: pending } });
     }
     return r.fulfill({
       json: { state: { records: [] }, telemetry: { confirmed: true } },
@@ -54,6 +62,17 @@ test("invitation link previews the inviter and tag before accepting", async ({
   await dialog.getByRole("button", { name: "Accept invitation" }).click();
   await expect(dialog).toContainText("Invitation accepted");
   expect(accepted).toBe(true);
+  await dialog.getByRole("button", { name: "Close" }).first().click();
+  await page.getByRole("navigation").getByRole("button", { name: "Tags", exact: true }).click();
+  for (const [label, count] of [["2 pending invitations", "2"], ["1 pending invitation", "1"]]) {
+    const button = page.getByRole("button", { name: label, exact: true });
+    await expect(button).toHaveText(count);
+    await button.click();
+    await dialog.getByRole("button", { name: "Accept invitation" }).first().click();
+    await expect(dialog).toContainText("Invitation accepted");
+    await dialog.getByRole("button", { name: "Close" }).first().click();
+  }
+  await expect(page.getByRole("button", { name: "Invitations", exact: true })).toHaveText("");
 });
 
 test("join a live workspace invitation and edit its shared task", async ({

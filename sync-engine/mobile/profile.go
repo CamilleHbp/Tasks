@@ -45,7 +45,11 @@ func (c *Client) workspaceRequest(ctx context.Context, method, payload string) s
 		return `{"error":"profile_unavailable"}`
 	}
 	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 65536))
+	limit := int64(65536)
+	if method == "image" {
+		limit = 125000
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
 	if err != nil || !json.Valid(data) {
 		return `{"error":"profile_unavailable"}`
 	}

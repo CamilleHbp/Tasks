@@ -220,6 +220,7 @@ private fun TaskDetailContent(
                 }
             }
         }
+        if (task.images.any { it.step.isEmpty() }) item { cn.super12138.todo.ui.components.TaskImages(task.images, "", task.content) }
         if (task.details.isNotBlank()) item {
             DetailHeading(stringResource(R.string.task_details_heading))
             SelectionContainer {
@@ -256,6 +257,7 @@ private fun TaskDetailContent(
                     color = if (subtask.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f).padding(end = 8.dp))
             }
+            if (task.images.any { it.step == subtask.id }) cn.super12138.todo.ui.components.TaskImages(task.images, subtask.id, subtask.content)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }

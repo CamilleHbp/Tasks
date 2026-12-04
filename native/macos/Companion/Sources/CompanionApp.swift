@@ -68,6 +68,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
+enum CompanionMain {
+    @MainActor static func main() {
+        if CommandLine.arguments.dropFirst().first == "--install-bundle" {
+            do {
+                let target = try BundleInstallation.install(from: Bundle.main.bundleURL, in: BundleInstallation.defaultFolder)
+                print(target.path)
+            } catch {
+                FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+                exit(1)
+            }
+            return
+        }
+        CompanionApp.main()
+    }
+}
+
 struct CompanionApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
 

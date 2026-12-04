@@ -239,4 +239,9 @@
     <string name="add_due_time">Add time</string>
     <string name="remove_due_time">Remove time</string>
     <string name="pref_default_due_time">Default due time</string>
+    <string name="task_image_add">Add image</string>
+    <string name="task_image_remove">Remove image</string>
+    <string name="task_image_loading">Reading image…</string>
+    <string name="task_image_invalid">Could not read this image. Choose another file.</string>
+    <string name="task_image_label">Image %1$d · %2$s</string>
 </resources>

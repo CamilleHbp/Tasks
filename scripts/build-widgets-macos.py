@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build VerveTwoDo Widgets for macOS: a menu-bar companion hosting the WidgetKit extension."""
+"""Build Tasks Widgets for macOS: a menu-bar companion hosting the WidgetKit extension."""
 import argparse
 import hashlib
 import os
@@ -100,7 +100,7 @@ def main():
     work.mkdir(parents=True)
     subprocess.run(["go", "test", "./..."], cwd=ROOT / "native/widget-helper", env={**os.environ, "GOWORK": "off"}, check=True)
 
-    app = OUT / "VerveTwoDo Widgets.app"
+    app = OUT / "Tasks Widgets.app"
     contents = app / "Contents"
     (contents / "MacOS").mkdir(parents=True)
     (contents / "PlugIns").mkdir()
@@ -126,15 +126,19 @@ def main():
     run("codesign", "--verify", "--deep", "--strict", app)
 
     archive = OUT / f"vervetwodo-widgets-{args.version}-macos-universal.zip"
-    run("ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app, archive)
+    # Released updaters and installers resolve the old top-level name before verifying and
+    # copying it with ditto. A relative link lets them consume the same signed bundle.
+    payload = work / "archive"
+    payload.mkdir()
+    shutil.copytree(app, payload / app.name, symlinks=True)
+    (payload / "VerveTwoDo Widgets.app").symlink_to(app.name)
+    run("ditto", "-c", "-k", "--sequesterRsrc", payload, archive)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     print(f"{archive}\nsize {archive.stat().st_size}\nsha256 {digest}")
 
     if args.install:
-        destination = pathlib.Path.home() / "Applications" / app.name
         subprocess.run(["pkill", "-x", "VerveTwoDoWidgets"])
-        shutil.rmtree(destination, ignore_errors=True)
-        run("ditto", app, destination)
+        destination = pathlib.Path(subprocess.check_output([contents / "MacOS/VerveTwoDoWidgets", "--install-bundle"], text=True).strip())
         run("pluginkit", "-a", destination / "Contents/PlugIns/VerveWidgets.appex")
         run("open", destination)
 

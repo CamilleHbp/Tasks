@@ -29,7 +29,11 @@ data class WidgetTask(
     val parentId: String = "",
     // null identifies older clients that never carried the per-task setting.
     val rollover: Boolean? = null,
+    val images: List<TaskImage> = emptyList(),
 )
+
+@Serializable
+data class TaskImage(val id: String, val step: String, val data: String)
 
 @Serializable
 data class ChecklistItem(val id: String, val title: String, val completed: Boolean = false)

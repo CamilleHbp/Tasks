@@ -122,7 +122,7 @@ final class Updater: ObservableObject {
         try? fm.removeItem(at: staging)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         try run("/usr/bin/ditto", ["-x", "-k", archive.path, staging.path])
-        let app = staging.appendingPathComponent(Bundle.main.bundleURL.lastPathComponent)
+        let app = staging.appendingPathComponent(BundleInstallation.name)
         guard let bundle = Bundle(url: app), bundle.bundleIdentifier == Bundle.main.bundleIdentifier,
               let found = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
               found == version, Self.newer(found, than: Self.current) else { throw Rejected() }

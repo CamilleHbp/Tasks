@@ -2,6 +2,9 @@
 """Exercise two browser replicas against an isolated real VerveTwoDo sync server."""
 from pathlib import Path
 import http.cookiejar
+import http.server
+import threading
+import hashlib
 import json
 import os
 import socket
@@ -34,7 +37,24 @@ with tempfile.TemporaryDirectory(prefix='vervetwodo-web-sync-') as temp:
             log=open(directory/(data+'.log'),'w');logs.append(log)
             process=subprocess.Popen([str(directory/binary)],env=dict(env,DATA_DIR=str(directory/data),LISTEN_ADDR=url.removeprefix('http://'),**extra),stdout=log,stderr=log)
             processes.append(process);wait(url)
-        launch('sync','upstream',upstream)
+        objects = {}
+        class Bucket(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_): pass
+            def do_PUT(self):
+                assert self.headers["Authorization"].startswith("AWS4-HMAC-SHA256 ")
+                data = self.rfile.read(int(self.headers["Content-Length"]))
+                assert hashlib.sha256(data).hexdigest() in self.path and data[8:12] == b"WEBP"
+                objects[self.path] = data
+                self.send_response(200); self.end_headers()
+            def do_GET(self):
+                if self.path not in objects: self.send_error(404); return
+                self.send_response(200); self.end_headers(); self.wfile.write(objects[self.path])
+        bucket = http.server.ThreadingHTTPServer(('127.0.0.1',0), Bucket)
+        threading.Thread(target=bucket.serve_forever,daemon=True).start()
+        launch('sync','upstream',upstream, {
+            'TASK_IMAGES_REGION':'fr-par', 'TASK_IMAGES_ACCESS_KEY':'fixture', 'TASK_IMAGES_SECRET_KEY':'fixture',
+            'TASK_IMAGES_BUCKET_URL':f'http://127.0.0.1:{bucket.server_port}',
+        })
         code=json.loads((directory/'upstream/access-code.json').read_text())
         clients=[]
         for i in range(2):
@@ -62,6 +82,14 @@ with tempfile.TemporaryDirectory(prefix='vervetwodo-web-sync-') as temp:
         a('apply',{'operations':[chosen]});a('apply',{'operations':[chosen]})
         a('check');b('check')
         assert [v['value'] for v in record(b('state'))['fields']['title']]==['Resolved']
+        # Images use independent field versions so a checklist edit cannot overwrite a photo.
+        photo = operation('image-' + str(uuid.uuid4()), 'step-a\nUklGRqoAAABXRUJQVlA4WAoAAAAQAAAABwAABwAAQUxQSDUAAAABYBTbdpOXpilRWAE7/BVtDzKahrQd0RARE4BOs6waYNO1H+cAlXNKOQl8rbV2oyMQ0WzxDwBWUDggTgAAANABAJ0BKggACAACADQlmAJ0a4ACg58AAP5OPe5gk1UE94urVzvzcBGh8iRY+dy9TW7O6uY7CDf2wOPGa99cD3uvmRDfSIv4mQ933AAAAA==')
+        a('apply', {'operations': [photo]}); a('check'); b('check')
+        assert record(b('state'))['fields'][photo['field']][0]['value'] == photo['value']
+        assert len(objects) == 1
+        remove = operation(photo['field'], '', [photo['id']])
+        b('apply', {'operations': [remove]}); b('check'); a('check')
+        assert record(a('state'))['fields'][photo['field']][0]['value'] == ''
         a('logout')
         try:a('state');raise AssertionError('logout did not revoke access')
         except urllib.error.HTTPError as error:assert error.code==401

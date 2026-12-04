@@ -2,8 +2,10 @@
 package tasks
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	core "github.com/CamilleHbp/sync-core"
+	"github.com/google/uuid"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,6 +44,23 @@ func validateOperation(op core.Operation) error {
 				return invalid()
 			}
 		default:
+			return invalid()
+		}
+		return nil
+	}
+	if op.Kind == "task" && strings.HasPrefix(op.Field, "image-") {
+		id := strings.TrimPrefix(op.Field, "image-")
+		if len(id) != 36 || uuid.Validate(id) != nil {
+			return invalid()
+		}
+		if op.Value == "" {
+			return nil
+		}
+		step, data, ok := strings.Cut(op.Value, "\n")
+		if !ok || len(step) > 128 || len(data) != 64 || strings.ToLower(data) != data {
+			return invalid()
+		}
+		if _, err := hex.DecodeString(data); err != nil {
 			return invalid()
 		}
 		return nil

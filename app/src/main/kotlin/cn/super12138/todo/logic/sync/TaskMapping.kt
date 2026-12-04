@@ -46,7 +46,7 @@ fun LocalSyncSnapshot.toWire(): WidgetSnapshot {
             task.dueTimeMinutes?.takeIf { normalized.calendarDate.isNotEmpty() }?.let { "%02d:%02d".format(java.util.Locale.ROOT, it / 60, it % 60) }.orEmpty(),
             normalized.timeZone, task.subtasks.map { ChecklistItem(it.id, it.content, it.isCompleted) },
             TaskRecurrence.decode(task.recurrence)?.takeIf { normalized.calendarDate.isNotEmpty() }?.let { Recurrence(it.frequency.name.lowercase(java.util.Locale.ROOT), it.interval, it.anchor) },
-            createdAt = task.createdAtMillis ?: 0, deleted = task.syncDeleted, retracted = task.syncRetracted,
+            images = task.images, createdAt = task.createdAtMillis ?: 0, deleted = task.syncDeleted, retracted = task.syncRetracted,
             parentId = task.syncParent.ifEmpty { taskIds[task.recurrenceParentId].orEmpty() }, rollover = task.rollover)
     }, tags = tags.filter { !it.deleted }.map { TaskTag(it.id, it.name, "#%06X".format(java.util.Locale.ROOT, it.color and 0xffffff), it.icon) })
 }
@@ -59,7 +59,7 @@ fun WidgetSnapshot.toAndroid(previous: LocalSyncSnapshot): Pair<List<TaskEntity>
         TaskEntity(task.title, category = taskTags.firstOrNull().orEmpty(), isCompleted = task.completed,
             priority = task.priority.toFloat(), id = ids[task.id] ?: 0,
             dueDateMillis = task.dueDate.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() },
-            createdAtMillis = task.createdAt.takeIf { it > 0 }, details = task.details, tags = taskTags,
+            images = task.images, createdAtMillis = task.createdAt.takeIf { it > 0 }, details = task.details, tags = taskTags,
             dueTimeMinutes = task.dueTime.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it).let { time -> time.hour * 60 + time.minute } },
             subtasks = task.checklist.map { Subtask(it.title, it.completed, it.id) },
             recurrence = task.recurrence?.let { rule -> TaskRecurrence(RepeatFrequency.entries.first { it.name.equals(rule.frequency, true) }, rule.interval, rule.anchor).encode() },

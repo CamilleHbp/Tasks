@@ -90,7 +90,9 @@ func (c *Client) Call(method, payload string) string {
 			Operations []core.Operation `json:"operations"`
 		}
 		if err = json.Unmarshal([]byte(payload), &p); err == nil {
-			err = c.inner.Apply(ctx, p.Operations)
+			if err = c.uploadImages(ctx, p.Operations); err == nil {
+				err = c.inner.Apply(ctx, p.Operations)
+			}
 		}
 	case "sync":
 		err = c.inner.Sync(ctx)
@@ -100,6 +102,9 @@ func (c *Client) Call(method, payload string) string {
 		err = core.NewError("invalid_request", nil)
 	}
 	view, viewErr := c.inner.View()
+	if err == nil && viewErr == nil {
+		viewErr = c.loadImages(ctx, &view)
+	}
 	view.Origin = tasks.DisplayAddress(view.Origin)
 	if err == nil {
 		err = viewErr

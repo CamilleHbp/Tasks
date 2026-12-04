@@ -6,12 +6,13 @@ test('desktop collections, favorites, filtering, dark appearance and keyboard na
  await page.getByLabel('Search tasks',{exact:true}).fill('garden');await expect(page.locator('.task-row')).toHaveCount(1);await page.getByLabel('Search tasks',{exact:true}).fill('');
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Appearance',{exact:true}).selectOption('dark');await page.getByRole('button',{name:'Done',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.screenshot({path:'test-results/desktop-dark.png',fullPage:true});
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Appearance',{exact:true}).selectOption('light');await page.getByRole('button',{name:'Done',exact:true}).click();await page.screenshot({path:'test-results/desktop.png',fullPage:true});
- await page.keyboard.press('Control+n');await expect(page.getByRole('dialog',{name:'New task',exact:true})).toBeVisible();await page.getByLabel('Title',{exact:true}).fill('Draft');await page.getByRole('button',{name:'Revert all',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).last().click();await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.keyboard.press('Control+n');await expect(page.getByRole('dialog',{name:'New task',exact:true})).toBeVisible();await page.getByLabel('Title',{exact:true}).fill('Draft');await page.getByRole('button',{name:'Cancel',exact:true}).click();await page.getByRole('button',{name:'Discard',exact:true}).last().click();await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 async function create(page: any, title: string) {
   await page.locator(".new-task").click();
   await page.getByLabel("Title", { exact: true }).fill(title);
-  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await page.getByRole("button", { name: "Create task", exact: true }).last().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 test("create, markdown, checklist, metadata, recurrence, undo and offline reload", async ({
   page,
@@ -42,7 +43,7 @@ test("create, markdown, checklist, metadata, recurrence, undo and offline reload
   await page.getByLabel("Due date", { exact: true }).fill("2026-11-07");
   await page.getByRole("switch", { name: "Repeat" }).check();
   await page.getByRole("radio", { name: "High", exact: true }).click();
-  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await page.getByRole("button", { name: "Create task", exact: true }).last().click();
   await page.locator(".task-title").filter({hasText:"Plan the weekend"}).click();
   await expect(page.locator(".markdown strong")).toHaveText("Trail map");
   await expect(page.locator(".markdown script")).toHaveCount(0);
@@ -168,7 +169,7 @@ test("mobile layout and installable manifest", async ({ page }) => {
   }
   await page.locator(".mobile-add").click();
   await page.getByLabel("Title", { exact: true }).fill("Mobile task");
-  await page.getByRole("button", {name: "Close", exact:true}).last().click();
+  await page.getByRole("button", {name: "Create task", exact:true}).last().click();
   await expect(page.locator(".task-title")).toHaveText("Mobile task");
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
 });
@@ -237,7 +238,7 @@ test("edit individual fields on a phone and keep their values after reopening", 
   await page.goto("/");
   await page.locator(".mobile-add").click();
   await page.getByLabel("Title", {exact:true}).fill("Plan the route");
-  await page.getByRole("button", {name:"Close", exact:true}).last().click();
+  await page.getByRole("button", {name:"Create task", exact:true}).last().click();
   await page.locator(".task-title").filter({hasText:"Plan the route"}).click();
   const dialog = page.getByRole("dialog", {name:"Task details"});
   await dialog.getByRole("button", {name:"Edit · Title"}).click();
@@ -301,8 +302,8 @@ test("Escape dismisses one dialog at a time in fullscreen", async ({ page }) => 
   await expect(task).toBeVisible();
   await expect(task.locator(".notes-preview")).toContainText("Keep these notes");
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
-  await task.getByRole("button",{name:"Revert all"}).click();
-  await task.getByRole("button",{name:"Close",exact:true}).last().click();
+  await task.getByRole("button",{name:"Cancel"}).click();
+  await page.getByRole("button",{name:"Discard",exact:true}).click();
   await expect(task).toHaveCount(0);
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
 });
@@ -325,7 +326,7 @@ test("Markdown task items use checkboxes as their only marker", async ({ page })
     await expect(items.nth(1).getByRole("checkbox")).toBeChecked();
     await expect(items.nth(2)).toHaveCSS("list-style-type", "disc");
     if (selector.startsWith(".notes-preview")) {
-      await page.getByRole("button", { name: "Close", exact: true }).last().click();
+      await page.getByRole("button", { name: "Create task", exact: true }).last().click();
       await page.locator(".task-title").filter({hasText:"Packing"}).click();
     }
   }
@@ -370,19 +371,22 @@ test("title and time autosave, Escape restores the current input and Revert all 
   await expect(task.getByRole("button",{name:"Revert all"})).toBeDisabled();
 });
 
-test("reverting a new task removes it and typing again creates just one task", async ({page}) => {
+test("cancelling a draft creates nothing and explicit creation saves one task", async ({page}) => {
   await page.goto("/");
   await page.locator(".new-task").click();
   const dialog = page.getByRole("dialog");
   const title = dialog.getByLabel("Title", {exact:true});
   await title.fill("First idea");
-  await expect(page.locator(".task-title")).toHaveText("First idea");
-  await dialog.getByRole("button", {name:"Revert all"}).click();
+  await expect(page.locator(".task-row")).toHaveCount(0);
+  await dialog.getByRole("button", {name:"Cancel"}).click();
+  await page.getByRole("button",{name:"Discard",exact:true}).click();
+  await page.locator(".new-task").click();
   await expect(page.locator(".task-row")).toHaveCount(0);
   await expect(title).toHaveValue("");
   await title.pressSequentially("Another idea");
   await dialog.getByRole("textbox", {name:"Add a step"}).fill("Call the shop");
-  await dialog.getByRole("button", {name:"Close", exact:true}).last().click();
+  await dialog.getByRole("button", {name:"Create task", exact:true}).dblclick();
+  await expect(dialog).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".task-title")).toHaveText("Another idea");
   await page.locator(".task-title").click();

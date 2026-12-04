@@ -119,6 +119,10 @@ export default function App() {
     target?.focus();
   }, [data?.revision, task]);
   const t = translator(data?.preferences.language || "system");
+  const invitationCount = sharing.invitations.length;
+  const invitationLabel = invitationCount
+    ? invitationCount + " " + t(invitationCount === 1 ? "pendingInvite" : "pendingInvites")
+    : t("shareInvites");
   useEffect(() => {
     if (data?.connected && data.preferences.push) {
       void updatePush(data).catch(() => setNotice("pushUpdateError"));
@@ -659,11 +663,16 @@ export default function App() {
         {view === "tags" ? (
           <div className="tag-list">
             {connected && (
-              <button onClick={() => setSharePanel("")}>
-                {t("shareInvites")}
-                {sharing.invitations.length
-                  ? " (" + sharing.invitations.length + ")"
-                  : ""}
+              <button
+                className="invitation-button"
+                onClick={() => setSharePanel("")}
+                aria-label={invitationLabel}
+                title={invitationLabel}
+              >
+                <TaskIcon name="share" />
+                {sharing.invitations.length > 0 && (
+                  <span className="invitation-count" aria-hidden="true">{sharing.invitations.length}</span>
+                )}
               </button>
             )}
             {data.tags
@@ -679,7 +688,7 @@ export default function App() {
                     <Artwork tag={tag} />
                     <strong>
                       {tag.name}
-                      {sharing.tags[tag.id] && " · " + t("sharedTag")}
+                      {sharing.tags[tag.id] && <TaskIcon name="share" label={t("sharedTag")} />}
                     </strong>
                     <span className="muted">
                       {

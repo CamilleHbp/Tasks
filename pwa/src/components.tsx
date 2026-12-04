@@ -15,6 +15,8 @@ import {
   validDate,
   dateUTC,
 } from "./model";
+import { readTaskImage } from "./task-images";
+import type { TaskImage } from "./model";
 import { IconLabel } from "./TaskIcon";
 import { Text, locale } from "./i18n";
 import { composeTime, normalTime, timePartEdit } from "./time";
@@ -648,6 +650,10 @@ export function TaskModal({
   const [entryId, setEntryId] = useState(uuid);
   const composer = useRef<HTMLInputElement>(null);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
+  const [preview, setPreview] = useState<{ image: TaskImage; label: string } | null>(null);
+  const [reading, setReading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const imageOwner = useRef("");
   const checklist = draft.checklist;
   const changed = !equal(draft, opening.current) || !!stepText;
   const live = data.tasks.find((item) => item.id === task.id);
@@ -674,16 +680,10 @@ export function TaskModal({
       if (desired.current !== value) return true;
       const base = committed.current;
       try {
-        let next: Task;
-        if (!opening.current.createdAt && equal(value, opening.current)) {
-          if (!base.createdAt || base.deleted) { setError(""); return true; }
-          next = { ...base, deleted: true };
-        } else {
-          next = { ...value, createdAt: base.createdAt, modifiedAt: base.modifiedAt, generation: base.generation,
-            title: value.title === opening.current.title ? value.title :
-              value.title.trim().replace(/^./u, first => first.toUpperCase()) };
-          validateTask(next);
-        }
+        const next = { ...value, createdAt: base.createdAt, modifiedAt: base.modifiedAt, generation: base.generation,
+          title: value.title === opening.current.title ? value.title :
+            value.title.trim().replace(/^./u, first => first.toUpperCase()) };
+        validateTask(next);
         if (!equal(next, base)) committed.current = await onSave(next, base);
         if (desired.current === value) setError("");
         return true;
@@ -701,7 +701,12 @@ export function TaskModal({
   function update(value: Task, text = stepText, checked = stepChecked) {
     touched.current = true;
     setDraft(value);
-    void persist(text.trim() ? { ...value, checklist: appendEntry(value.checklist, text, checked) } : value);
+    const next = text.trim() ? { ...value, checklist: appendEntry(value.checklist, text, checked) } : value;
+    if (creating) {
+      desired.current = next;
+      unsaved.current = !equal(next, opening.current);
+      setError("");
+    } else void persist(next);
   }
   function revertAll() {
     clearEntry();
@@ -736,8 +741,35 @@ export function TaskModal({
     }
   }, [active]);
   const patch = (p: Partial<Task>) => update({ ...draft, ...p });
+  function imageStrip(step: string, owner: string) {
+    return <div className="task-images">
+      {(draft.images ?? []).filter(i => i.step === step).map((image, index) => {
+        const label = t("imageLabel").replace("%d", String(index + 1)) + " · " + owner;
+        return <button type="button" className="task-thumbnail" key={image.id} onClick={() => setPreview({ image, label })}>
+          <img alt={label} src={"data:image/webp;base64," + image.data}/>
+        </button>;
+      })}
+      <button type="button" className="attach-image" aria-label={t("addImage") + " · " + owner}
+        disabled={reading} onClick={() => { imageOwner.current = step; fileInput.current?.click(); }}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 7"/>
+        </svg>{t("addImage")}
+      </button>
+    </div>;
+  }
+  async function createTask() {
+    if (reading || closing || !draft.title.trim()) return;
+    setClosing(true);
+    if (await persist(desired.current)) onClose();
+    else setClosing(false);
+  }
   async function close() {
-    if (closing) return;
+    if (reading || closing) return;
+    if (creating) {
+      if (changed) setDiscard(true);
+      else onClose();
+      return;
+    }
     setClosing(true);
     if (await persist(desired.current)) onClose();
     else {
@@ -829,13 +861,18 @@ export function TaskModal({
         onClose={close}
         footer={
           <>
-            {!creating && <button className="danger" disabled={closing}
+            {!creating && <button className="danger" disabled={closing || reading}
               onClick={async () => { if (await persist(desired.current)) onDelete(draft.id); }}>
               {deleteLabel || t("delete")}
             </button>}
             <span className="spacer" />
-            <button disabled={closing || !changed} onClick={revertAll}>{t("revertAll")}</button>
-            <button disabled={closing} onClick={close}>{t("close")}</button>
+            {creating ? <>
+              <button disabled={closing || reading} onClick={close}>{t("cancel")}</button>
+              <button className="primary" disabled={closing || reading || !draft.title.trim()} onClick={createTask}>{t("createTask")}</button>
+            </> : <>
+              <button disabled={closing || reading || !changed} onClick={revertAll}>{t("revertAll")}</button>
+              <button disabled={closing || reading} onClick={close}>{t("close")}</button>
+            </>}
           </>
         }
       >
@@ -906,7 +943,7 @@ export function TaskModal({
             if (!creating) setActive(null);
           }}
         >
-          <fieldset disabled={closing} className="task-body task-column">
+          <fieldset disabled={closing || reading} className="task-body task-column">
             {showing("title") ? (
               editor(
                 "title",
@@ -976,6 +1013,19 @@ export function TaskModal({
                 )}
               </>
             )}
+            <input ref={fileInput} type="file" accept="image/*" hidden onChange={async event => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setReading(true);
+              try {
+                const data = await readTaskImage(file);
+                patch({ images: [...(draft.images ?? []), { id: uuid(), step: imageOwner.current, data }] });
+              } catch { setError("invalidImage"); }
+              finally { setReading(false); }
+            }}/>
+            {imageStrip("", draft.title || t("title"))}
+            {reading && <span role="status">{t("readingImage")}</span>}
             <h2 ref={checklistHeading} tabIndex={-1}>
               <IconLabel name="checklist">{t("checklist")}</IconLabel>
             </h2>
@@ -985,7 +1035,7 @@ export function TaskModal({
                 <>
                   <div className="steps">
                     {draft.checklist.map((s, i) => (
-                      <div className="step" key={s.id}>
+                      <div key={s.id}><div className="step">
                         <div className="step-field">
                           <label className="step-check">
                             <input
@@ -1032,6 +1082,7 @@ export function TaskModal({
                             aria-label={t("remove")}
                             onClick={() =>
                               patch({
+                                images: draft.images?.filter(image => image.step !== s.id),
                                 checklist: draft.checklist.filter(
                                   (n) => n.id !== s.id,
                                 ),
@@ -1041,7 +1092,7 @@ export function TaskModal({
                             <ChecklistIcon action="remove" />
                           </button>
                         </div>
-                      </div>
+                      </div>{imageStrip(s.id, s.title)}</div>
                     ))}
                   </div>
                 </>,
@@ -1049,7 +1100,7 @@ export function TaskModal({
             ) : (
               <>
                 {draft.checklist.map((s) => (
-                  <div className="inline-step" key={s.id}>
+                  <div key={s.id}><div className="inline-step">
                     <label className="step-check">
                       <input
                         type="checkbox"
@@ -1074,7 +1125,7 @@ export function TaskModal({
                       s.title,
                       s.id,
                     )}
-                  </div>
+                  </div>{imageStrip(s.id, s.title)}</div>
                 ))}
               </>
             )}
@@ -1126,7 +1177,7 @@ export function TaskModal({
               />
             </div>
           </fieldset>
-          <fieldset disabled={closing} className="task-meta task-column">
+          <fieldset disabled={closing || reading} className="task-meta task-column">
             <PriorityScale
               value={draft.priority}
               t={t}
@@ -1204,6 +1255,15 @@ export function TaskModal({
           </fieldset>
         </form>
       </Modal>
+      {preview && <Modal title={preview.label} onClose={() => setPreview(null)} footer={<>
+        <button className="danger" onClick={() => {
+          patch({ images: draft.images?.filter(i => i.id !== preview.image.id) });
+          setPreview(null);
+        }}>{t("removeImage")}</button>
+        <button onClick={() => setPreview(null)}>{t("close")}</button>
+      </>}>
+        <img className="task-image-preview" alt={preview.label} src={"data:image/webp;base64," + preview.image.data}/>
+      </Modal>}
       {discard && (
         <Modal
           title={t("discardTitle")}

@@ -70,7 +70,7 @@ object VerveDoDI {
                     TaskDatabase.MIGRATION_6_7,
                     TaskDatabase.MIGRATION_7_8,
                     TaskDatabase.MIGRATION_8_9,
-                    TaskDatabase.MIGRATION_9_10, TaskDatabase.MIGRATION_10_11, TaskDatabase.MIGRATION_11_12
+                    TaskDatabase.MIGRATION_9_10, TaskDatabase.MIGRATION_10_11, TaskDatabase.MIGRATION_11_12, TaskDatabase.MIGRATION_12_13
                 )
                 .fallbackToDestructiveMigration(false)
                 .build()

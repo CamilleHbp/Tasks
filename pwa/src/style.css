@@ -1421,3 +1421,37 @@ pre.command {
 .sync-identity form {display:grid;gap:12px;}
 
 .sharing-controls { display: grid; gap: .75rem; border: 0; padding: 0; min-width: 0; }
+
+.invitation-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.invitation-button .task-setting-icon { width: 22px; height: 22px; }
+.invitation-count {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -4px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #ad3037;
+  color: white;
+  font: 600 11px/17px system-ui, sans-serif;
+  text-align: center;
+}
+.tag-open strong .task-setting-icon {
+  width: 1em;
+  height: 1em;
+  margin-inline-start: .4em;
+  vertical-align: -.1em;
+}
+
+.task-images { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 4px 12px; }
+.task-images .attach-image { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--primary); background: transparent; border-color: transparent; }
+.task-images .attach-image:hover { background: var(--band); }
+.task-images .task-thumbnail { padding: 0; width: 64px; height: 64px; overflow: hidden; }
+.task-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.task-image-preview { display: block; margin-inline: auto; max-width: 100%; max-height: 65vh; object-fit: contain; }

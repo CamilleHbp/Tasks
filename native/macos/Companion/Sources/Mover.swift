@@ -11,34 +11,31 @@ enum Mover {
         let original = originalURL(current) ?? current
         let fm = FileManager.default
         let downloads = fm.urls(for: .downloadsDirectory, in: .userDomainMask).first?.standardizedFileURL.path ?? "/"
-        // Only downloaded copies move; development builds and installed copies stay where they are.
-        guard original != current || original.path.hasPrefix(downloads + "/") else { return false }
-        let system = URL(fileURLWithPath: "/Applications").appendingPathComponent(current.lastPathComponent)
-        let folder = original.deletingLastPathComponent().path
-        if folder == "/Applications" || folder == fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications").standardizedFileURL.path {
-            return false
-        }
-        let target = fm.fileExists(atPath: system.path) && fm.isWritableFile(atPath: "/Applications")
-            ? system
-            : fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications/" + current.lastPathComponent)
+        let downloaded = original.path.hasPrefix(downloads + "/")
+        let parent = original.deletingLastPathComponent()
+        let legacy = original.lastPathComponent == BundleInstallation.legacyName
+        // Released updaters relaunch the replacement under its old name.
+        let installedFolder = BundleInstallation.defaultFolder
+        guard downloaded || legacy || (original != current && parent != installedFolder) else { return false }
+        let folder = legacy && !downloaded ? parent : installedFolder
+        let target: URL
         do {
-            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            for app in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-            where app.processIdentifier != getpid() { app.forceTerminate() }
-            if fm.fileExists(atPath: target.path) { try fm.trashItem(at: target, resultingItemURL: nil) }
-            try fm.copyItem(at: current, to: target)
+            target = try BundleInstallation.install(from: current, in: folder)
         } catch {
             return false
         }
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: BundleInstallation.identifier)
+        where app.processIdentifier != getpid() { app.forceTerminate() }
         // The user already approved this download; the installed copy should not ask again.
         run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", target.path])
         for plugin in (try? fm.contentsOfDirectory(at: target.appendingPathComponent("Contents/PlugIns"), includingPropertiesForKeys: nil)) ?? [] {
             run("/usr/bin/pluginkit", ["-a", plugin.path])
         }
-        try? fm.trashItem(at: original, resultingItemURL: nil)
+
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: target, configuration: configuration) { _, _ in
+        NSWorkspace.shared.openApplication(at: target, configuration: configuration) { app, _ in
+            if app != nil, downloaded { try? FileManager.default.trashItem(at: original, resultingItemURL: nil) }
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
         return true

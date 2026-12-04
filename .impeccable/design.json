@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T11:42:54.590Z",
+  "title": "Design System: VerveTwoDo",
+  "extensions": {
+    "colorMeta": {
+      "android-seed": {
+        "role": "primary",
+        "displayName": "Android fallback blue",
+        "tonalRamp": [
+          "oklch(from #0061A4 0.15 calc(c * 0.454) h)",
+          "oklch(from #0061A4 0.26 calc(c * 0.729) h)",
+          "oklch(from #0061A4 0.38 calc(c * 0.930) h)",
+          "oklch(from #0061A4 0.49 calc(c * 1.000) h)",
+          "oklch(from #0061A4 0.61 calc(c * 0.941) h)",
+          "oklch(from #0061A4 0.72 calc(c * 0.771) h)",
+          "oklch(from #0061A4 0.84 calc(c * 0.482) h)",
+          "oklch(from #0061A4 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "category-backing": {
+        "role": "neutral",
+        "displayName": "Illustration cream",
+        "tonalRamp": [
+          "oklch(from #F4E6C8 0.15 calc(c * 0.454) h)",
+          "oklch(from #F4E6C8 0.26 calc(c * 0.729) h)",
+          "oklch(from #F4E6C8 0.38 calc(c * 0.930) h)",
+          "oklch(from #F4E6C8 0.49 calc(c * 1.000) h)",
+          "oklch(from #F4E6C8 0.61 calc(c * 0.941) h)",
+          "oklch(from #F4E6C8 0.72 calc(c * 0.771) h)",
+          "oklch(from #F4E6C8 0.84 calc(c * 0.482) h)",
+          "oklch(from #F4E6C8 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-primary": {
+        "role": "primary",
+        "displayName": "Action blue",
+        "tonalRamp": [
+          "oklch(from #245c86 0.15 calc(c * 0.454) h)",
+          "oklch(from #245c86 0.26 calc(c * 0.729) h)",
+          "oklch(from #245c86 0.38 calc(c * 0.930) h)",
+          "oklch(from #245c86 0.49 calc(c * 1.000) h)",
+          "oklch(from #245c86 0.61 calc(c * 0.941) h)",
+          "oklch(from #245c86 0.72 calc(c * 0.771) h)",
+          "oklch(from #245c86 0.84 calc(c * 0.482) h)",
+          "oklch(from #245c86 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-surface": {
+        "role": "neutral",
+        "displayName": "Workspace white",
+        "tonalRamp": [
+          "oklch(from #fff 0.15 calc(c * 0.454) h)",
+          "oklch(from #fff 0.26 calc(c * 0.729) h)",
+          "oklch(from #fff 0.38 calc(c * 0.930) h)",
+          "oklch(from #fff 0.49 calc(c * 1.000) h)",
+          "oklch(from #fff 0.61 calc(c * 0.941) h)",
+          "oklch(from #fff 0.72 calc(c * 0.771) h)",
+          "oklch(from #fff 0.84 calc(c * 0.482) h)",
+          "oklch(from #fff 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-selected": {
+        "role": "secondary",
+        "displayName": "Selection blue",
+        "tonalRamp": [
+          "oklch(from #e2edf6 0.15 calc(c * 0.454) h)",
+          "oklch(from #e2edf6 0.26 calc(c * 0.729) h)",
+          "oklch(from #e2edf6 0.38 calc(c * 0.930) h)",
+          "oklch(from #e2edf6 0.49 calc(c * 1.000) h)",
+          "oklch(from #e2edf6 0.61 calc(c * 0.941) h)",
+          "oklch(from #e2edf6 0.72 calc(c * 0.771) h)",
+          "oklch(from #e2edf6 0.84 calc(c * 0.482) h)",
+          "oklch(from #e2edf6 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-band": {
+        "role": "neutral",
+        "displayName": "Date band",
+        "tonalRamp": [
+          "oklch(from #f6f8fb 0.15 calc(c * 0.454) h)",
+          "oklch(from #f6f8fb 0.26 calc(c * 0.729) h)",
+          "oklch(from #f6f8fb 0.38 calc(c * 0.930) h)",
+          "oklch(from #f6f8fb 0.49 calc(c * 1.000) h)",
+          "oklch(from #f6f8fb 0.61 calc(c * 0.941) h)",
+          "oklch(from #f6f8fb 0.72 calc(c * 0.771) h)",
+          "oklch(from #f6f8fb 0.84 calc(c * 0.482) h)",
+          "oklch(from #f6f8fb 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-line": {
+        "role": "neutral",
+        "displayName": "Divider gray",
+        "tonalRamp": [
+          "oklch(from #e2e5eb 0.15 calc(c * 0.454) h)",
+          "oklch(from #e2e5eb 0.26 calc(c * 0.729) h)",
+          "oklch(from #e2e5eb 0.38 calc(c * 0.930) h)",
+          "oklch(from #e2e5eb 0.49 calc(c * 1.000) h)",
+          "oklch(from #e2e5eb 0.61 calc(c * 0.941) h)",
+          "oklch(from #e2e5eb 0.72 calc(c * 0.771) h)",
+          "oklch(from #e2e5eb 0.84 calc(c * 0.482) h)",
+          "oklch(from #e2e5eb 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar gray",
+        "tonalRamp": [
+          "oklch(from #f5f6f8 0.15 calc(c * 0.454) h)",
+          "oklch(from #f5f6f8 0.26 calc(c * 0.729) h)",
+          "oklch(from #f5f6f8 0.38 calc(c * 0.930) h)",
+          "oklch(from #f5f6f8 0.49 calc(c * 1.000) h)",
+          "oklch(from #f5f6f8 0.61 calc(c * 0.941) h)",
+          "oklch(from #f5f6f8 0.72 calc(c * 0.771) h)",
+          "oklch(from #f5f6f8 0.84 calc(c * 0.482) h)",
+          "oklch(from #f5f6f8 0.95 calc(c * 0.156) h)"
+        ]
+      },
+      "web-ink": {
+        "role": "neutral",
+        "displayName": "Task ink",
+        "tonalRamp": [
+          "oklch(from #252b36 0.15 calc(c * 0.454) h)",
+          "oklch(from #252b36 0.26 calc(c * 0.729) h)",
+          "oklch(from #252b36 0.38 calc(c * 0.930) h)",
+          "oklch(from #252b36 0.49 calc(c * 1.000) h)",
+          "oklch(from #252b36 0.61 calc(c * 0.941) h)",
+          "oklch(from #252b36 0.72 calc(c * 0.771) h)",
+          "oklch(from #252b36 0.84 calc(c * 0.482) h)",
+          "oklch(from #252b36 0.95 calc(c * 0.156) h)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "web-heading": {
+        "displayName": "Workspace heading",
+        "purpose": "Current destination."
+      },
+      "web-task": {
+        "displayName": "Task title",
+        "purpose": "First line of a task row."
+      }
+    },
+    "breakpoints": [
+      {
+        "name": "Top navigation",
+        "value": "600px"
+      },
+      {
+        "name": "Stacked dialog",
+        "value": "850px"
+      },
+      {
+        "name": "Independent dialog columns",
+        "value": "1000px"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "PWA dialog",
+        "value": "0 28px 90px #0003",
+        "purpose": "Lift a dialog above the dimmed workspace."
+      }
+    ],
+    "motion": [
+      {
+        "name": "PWA hover",
+        "value": "background 0.12s",
+        "purpose": "Button hover when motion is enabled."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Filled action",
+      "kind": "button",
+      "refersTo": "web-button-primary",
+      "description": "Save changes in the desktop task dialog.",
+      "html": "<button class=\"ds-primary\">Save</button>",
+      "css": ".ds-primary{cursor: pointer;border: 1px solid var(--line,#e2e5eb);border-radius: 8px;padding: 9px 14px;background: var(--surface,#fff);min-height: 40px;transition: background 0.12s}.ds-primary{background: var(--primary,#245c86);color: #fff;border-color: var(--primary,#245c86)}.ds-primary:hover{filter: brightness(1.12)}.ds-primary:focus-visible{outline: 3px solid #619ac6;outline-offset: 3px}.ds-primary{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}@media(prefers-reduced-motion:reduce){.ds-primary,.ds-primary button{transition:none}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "web-button-secondary",
+      "description": "Cancel a draft.",
+      "html": "<button class=\"ds-secondary\">Cancel</button>",
+      "css": ".ds-secondary{cursor: pointer;border: 1px solid var(--line,#e2e5eb);border-radius: 8px;padding: 9px 14px;background: var(--surface,#fff);min-height: 40px;transition: background 0.12s}.ds-secondary:hover{background: var(--selected,#e2edf6)}.ds-secondary:focus-visible{outline: 3px solid #619ac6;outline-offset: 3px}.ds-secondary{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}@media(prefers-reduced-motion:reduce){.ds-secondary,.ds-secondary button{transition:none}}"
+    },
+    {
+      "name": "Task search",
+      "kind": "input",
+      "refersTo": "web-search",
+      "description": "Search the current collection.",
+      "html": "<label class=\"ds-search\"><span aria-hidden=\"true\">⌕</span><input type=\"search\" aria-label=\"Search tasks\" placeholder=\"Search tasks\"></label>",
+      "css": ".ds-search{position: relative;flex: 1;display: flex;align-items: center}.ds-search > span{position: absolute;left: 12px;font-size: 23px;color: var(--muted,#69717e)}.ds-search input{border: 1px solid var(--line,#e2e5eb);border-radius: 7px;padding: 10px 12px;background: var(--surface,#fff);min-width: 0}.ds-search input{width: 100%;padding-left: 38px !important;background: var(--sidebar,#f5f6f8) !important;border-color: transparent !important}.ds-search input:focus-visible{outline: 2px solid var(--primary,#245c86);outline-offset: -2px}.ds-search{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}@media(prefers-reduced-motion:reduce){.ds-search,.ds-search button{transition:none}}"
+    },
+    {
+      "name": "Current destination",
+      "kind": "nav",
+      "refersTo": "web-navigation-active",
+      "description": "Selected sidebar destination.",
+      "html": "<button class=\"ds-nav\" aria-current=\"page\"><span aria-hidden=\"true\">▤</span> Agenda</button>",
+      "css": ".ds-nav{cursor: pointer;border: 1px solid var(--line,#e2e5eb);border-radius: 8px;padding: 9px 14px;background: var(--surface,#fff);min-height: 40px;transition: background 0.12s}.ds-nav{display: flex;align-items: center;gap: 12px;width: 100%;text-align: left;background: transparent;border-color: transparent;margin-bottom: 4px;padding: 10px 12px;min-height: 44px;font-size: 14px}.ds-nav{background: var(--selected,#e2edf6);color: var(--primary,#245c86);font-weight: 600}.ds-nav:focus-visible{outline: 3px solid #619ac6;outline-offset: 3px}.ds-nav{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}@media(prefers-reduced-motion:reduce){.ds-nav,.ds-nav button{transition:none}}"
+    },
+    {
+      "name": "Tag choice",
+      "kind": "chip",
+      "refersTo": "web-tag-chip",
+      "description": "Selected task tag.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Work</button>",
+      "css": ".ds-chip{cursor: pointer;border: 1px solid var(--line,#e2e5eb);border-radius: 8px;padding: 9px 14px;background: var(--surface,#fff);min-height: 40px;transition: background 0.12s}.ds-chip{display: inline-flex;align-items: center;gap: 6px;padding: 6px 10px;border: 1px solid var(--line,#e2e5eb);border-radius: 20px;background: var(--surface,#fff);font-size: 12px;min-height: 36px}.ds-chip{background: var(--selected,#e2edf6);border-color: var(--primary,#245c86)}.ds-chip:focus-visible{outline: 3px solid #619ac6;outline-offset: 3px}.ds-chip{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}@media(prefers-reduced-motion:reduce){.ds-chip,.ds-chip button{transition:none}}"
+    },
+    {
+      "name": "Collection row",
+      "kind": "custom",
+      "refersTo": "web-task-row",
+      "description": "Complete the task or open its details.",
+      "html": "<article class=\"ds-row\"><button class=\"ds-ring\" aria-label=\"Complete: Book train tickets\"><span></span></button><button class=\"ds-open\"><span class=\"ds-title\">Book train tickets</span><span class=\"ds-meta\">Tomorrow · 10:00</span></button></article>",
+      "css": ".ds-row{display: flex;gap: 12px;align-items: center;padding: 7px 12px;min-height: 64px;border-bottom: 1px solid var(--line,#e2e5eb)}.ds-row button{cursor: pointer;border: 1px solid var(--line,#e2e5eb);border-radius: 8px;padding: 9px 14px;background: var(--surface,#fff);min-height: 40px;transition: background 0.12s}.ds-ring{border: 1px solid #78818d;padding: 3px;width: 25px;height: 25px;min-height: 25px;border-radius: 50%;flex-shrink: 0;position: relative;background: #b9c1cc}.ds-ring:before{content: \"\";position: absolute;inset: -9px;border-radius: 50%}.ds-ring span{display: flex;align-items: center;justify-content: center;width: 17px;height: 17px;border-radius: 50%;background: var(--surface,#fff);font-size: 12px}.ds-row .ds-open{flex: 1;min-width: 0;text-align: left;display: flex;flex-direction: column;gap: 5px;border: 0;background: transparent;padding: 6px 0}.ds-title{font-size: 15px;line-height: 1.4;overflow-wrap: anywhere;display: -webkit-box;-webkit-line-clamp: 2;-webkit-box-orient: vertical;overflow: hidden}.ds-meta{font-size: 11px;color: var(--muted,#69717e);line-height: 1.4;overflow-wrap: anywhere}.ds-row button:focus-visible{outline: 3px solid #619ac6;outline-offset: 3px}.ds-row{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}.ds-row{background:var(--band,#f6f8fb)}.ds-row .ds-ring{min-height:25px;padding:3px;border-radius:50%;background:conic-gradient(#3877b8 0 50%,#39846a 50% 100%)}@media(prefers-reduced-motion:reduce){.ds-row,.ds-row button{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Quieter",
+    "overview": "In a full Agenda, the task title is the easiest thing to find. The date heading tells you where you are, the ring tells you which tags belong to the task, and a small line below the title carries the details you need to decide whether to open it.",
+    "keyCharacteristics": [
+      "Flat date groups with a count and a disclosure control.",
+      "Separate targets for opening and completing a task.",
+      "System type, named tags and recognizable category artwork."
+    ],
+    "rules": [
+      {
+        "name": "The Named Color Rule",
+        "body": "Each assigned tag gets an equal arc in the completion ring. Pair its saved color with a name and, when assigned, an illustration on cream.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do give completion, opening and selection distinct accessible actions.",
+      "Do keep overdue words, checked states and tag names readable in both themes.",
+      "Do keep Save reachable when the keyboard is open or the dialog content scrolls."
+    ],
+    "donts": [
+      "Don't use the ring segments to show checklist progress.",
+      "Don't give individual Agenda tasks elevated cards.",
+      "Don't carry Android dimensions into browser CSS. Use the PWA’s responsive layout and controls."
+    ]
+  }
+}

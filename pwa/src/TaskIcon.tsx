@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 // Paths from the Android task controls in app/src/main/res/drawable.
 const paths = {
+  share: "M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7a3.3,3.3 0,0 0,0 -1.4l7.05,-4.11A3,3 0,1 0,15 5c0,0.24 0.03,0.47 0.09,0.7L8.04,9.81A3,3 0,1 0,8.04 14.19l7.12,4.16a2.92,2.92 0,1 0,2.84 -2.27z",
   repeat: "M7,7h10v3l4,-4 -4,-4v3H5v6h2zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2z",
   rollover:
     "M8,3v4M16,3v4M4,10h16M10,21H5a2,2 0,0 1,-2,-2V7a2,2 0,0 1,2,-2h14a2,2 0,0 1,2,2v5M13,18h8M18,15l3,3 -3,3",

@@ -40,7 +40,7 @@ test("time fields accept typed hours and fall back to the default reminder time"
   await page.setViewportSize({width:390,height:844});
   await page.getByText("Next occurrence: Jan 7, 2027").scrollIntoViewIfNeeded();
   await page.screenshot({path:"test-results/schedule-phone.png"});
-  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await page.getByRole("button", { name: "Create task", exact: true }).last().click();
   await expect(page.getByText("14:15", { exact: false }).first()).toBeVisible();
   await page.screenshot({ path: "test-results/time-input.png" });
 });

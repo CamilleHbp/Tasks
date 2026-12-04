@@ -14,7 +14,7 @@ object Backups {
 
     /** Imports are new records. Never replace a live replica or restore command identities. */
     fun import(snapshot: WidgetSnapshot, data: String): TaskCommand {
-        require(data.toByteArray().size <= 3 * 1024 * 1024) { "invalidBackup" }
+        require(data.toByteArray().size <= 64 * 1024 * 1024) { "invalidBackup" }
         val backup = protocolJson.decodeFromString<TaskBackup>(data)
         require(backup.format == "vervetwodo-desktop" && backup.version == 1) { "invalidBackup" }
         require(backup.tasks.map { it.id }.distinct().size == backup.tasks.size &&

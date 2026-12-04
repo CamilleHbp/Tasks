@@ -240,4 +240,9 @@
     <string name="add_due_time">Ajouter une heure</string>
     <string name="remove_due_time">Retirer l’heure</string>
     <string name="pref_default_due_time">Heure d’échéance par défaut</string>
+    <string name="task_image_add">Ajouter une image</string>
+    <string name="task_image_remove">Retirer l’image</string>
+    <string name="task_image_loading">Lecture de l’image…</string>
+    <string name="task_image_invalid">Impossible de lire cette image. Choisissez un autre fichier.</string>
+    <string name="task_image_label">Image %1$d · %2$s</string>
 </resources>

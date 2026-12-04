@@ -8,11 +8,16 @@ import androidx.sqlite.execSQL
 import cn.super12138.todo.constants.Constants
 
 @androidx.room3.ColumnTypeConverters(TaskConverters::class)
-@Database(entities = [TaskEntity::class, SyncEnvelope::class, SyncedTag::class], version = 12)
+@Database(entities = [TaskEntity::class, SyncEnvelope::class, SyncedTag::class], version = 13)
 abstract class TaskDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
     companion object {
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE todo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
         val MIGRATION_11_12 = object : Migration(11, 12) {
             override suspend fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE todo ADD COLUMN rollover INTEGER NOT NULL DEFAULT 0")

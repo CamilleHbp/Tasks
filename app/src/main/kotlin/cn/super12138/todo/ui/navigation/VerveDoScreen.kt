@@ -57,6 +57,6 @@ sealed class VerveDoScreen : NavKey {
         data class Add(val initialTag: String = "") : Editor()
 
         @Serializable
-        data class Edit(val task: TaskEntity, val tagScope: String? = null) : Editor()
+        data class Edit(val taskId: Int, val tagScope: String? = null) : Editor()
     }
 }

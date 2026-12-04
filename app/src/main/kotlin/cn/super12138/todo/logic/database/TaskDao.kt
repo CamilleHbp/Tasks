@@ -86,6 +86,7 @@ interface TaskDao {
             Triple(current.dueDateMillis, current.dueTimeMinutes, current.recurrence))
         val merged = current.copy(content = merge(previous.content, next.content, current.content),
             details = merge(previous.details, next.details, current.details),
+            images = merge(previous.images, next.images, current.images),
             subtasks = merge(previous.subtasks, next.subtasks, current.subtasks),
             category = if (tags == current.taskTags) current.category else tags.firstOrNull().orEmpty(),
             tags = if (tags == current.taskTags) current.tags else tags,

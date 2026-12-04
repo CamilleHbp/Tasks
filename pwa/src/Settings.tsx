@@ -243,7 +243,7 @@ export function Settings({
           const file = e.target.files?.[0];
           e.target.value = "";
           if (!file) return;
-          if (file.size > 3 * 1024 * 1024) {
+          if (file.size > 64 * 1024 * 1024) {
             notice("invalidBackup");
             return;
           }

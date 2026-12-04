@@ -42,6 +42,7 @@ object TaskSync {
         "recurrence" to protocolJson.encodeToString(task.recurrence), "tags" to protocolJson.encodeToString(task.tags),
         "parentId" to task.parentId, "deleted" to task.deleted.toString(), "retracted" to task.retracted.toString(),
         "createdAt" to task.createdAt.toString()).apply {
+            task.images.forEach { put("image-" + it.id, it.step + "\n" + it.data) }
             task.rollover?.let { put("rollover", it.toString()) }
         }
 
@@ -54,6 +55,11 @@ object TaskSync {
         // Only previously projected records can be deleted. A first connection unions local and remote data.
         journal.baseline.filter { it.id !in desired }.forEach { record ->
             desired[record.id] = record.kind to record.fields.mapValues { record.value(it.key) }.plus("deleted" to "true")
+        }
+        snapshot.tasks.forEach { task ->
+            val fields = desired.getValue(task.id).second.toMutableMap()
+            prior[task.id]?.fields?.keys?.filter { it.startsWith("image-") }?.forEach { fields.putIfAbsent(it, "") }
+            desired[task.id] = "task" to fields
         }
         val operations = desired.flatMap { (id, record) -> record.second.mapNotNull { (field, value) ->
             val old = prior[id]
@@ -84,6 +90,9 @@ object TaskSync {
             fun text(field: String) = record.value(field)
             val date = text("dueDate")
             val task = WidgetTask(record.id, text("title").ifEmpty { old[record.id]?.title.orEmpty() },
+                images = record.fields.keys.sorted().filter { it.startsWith("image-") && text(it).isNotEmpty() }.map {
+                    TaskImage(it.removePrefix("image-"), text(it).substringBefore('\n'), text(it).substringAfter('\n'))
+                },
                 completed = text("completed") == "true", details = text("details"),
                 tags = protocolJson.decodeFromString<List<String>>(text("tags").ifEmpty { "[]" }),
                 priority = text("priority").toIntOrNull() ?: 0, dueDate = date,

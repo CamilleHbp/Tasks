@@ -5,7 +5,9 @@ export type Recurrence = {
   interval: number;
   anchor: string;
 };
+export type TaskImage = { id: string; step: string; data: string };
 export type Task = {
+  images?: TaskImage[];
   id: string;
   title: string;
   details: string;
@@ -189,6 +191,12 @@ export function validateTask(t: Task) {
     )
   )
     throw Error("invalidChecklist");
+  if (t.images !== undefined && (!Array.isArray(t.images) ||
+    new Set(t.images.map(i => i.id)).size !== t.images.length ||
+    t.images.some(i => !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(i.id) ||
+      typeof i.step !== "string" || i.step.length > 128 || i.step.includes("\n") ||
+      typeof i.data !== "string" || i.data.length > 120000 || !/^UklGR[A-Za-z0-9+/]*={0,2}$/.test(i.data))))
+    throw Error("invalidImage");
   validateSchedule(t);
   for (const key of ["completed", "deleted", "retracted"] as const)
     if (typeof t[key] !== "boolean") throw Error("invalidTask");
@@ -321,11 +329,15 @@ const taskKeys = [
   "rollover",
 ] as const;
 export function fields(t: Task): Record<string, string> {
-  return Object.fromEntries(
+  const result: Record<string, string> = Object.fromEntries(
     taskKeys
-      .filter((k) => k !== "rollover" || t.rollover !== null)
-      .map((k) => [k, typeof t[k] === "string" ? t[k] : JSON.stringify(t[k])]),
+      .filter((key) => key !== "rollover" || t.rollover !== null)
+      .map((key) => [key, typeof t[key] === "string" ? t[key] : JSON.stringify(t[key])]),
   );
+  for (const image of t.images ?? []) {
+    result["image-" + image.id] = image.step + "\n" + image.data;
+  }
+  return result;
 }
 export function value(r: RecordValue, k: string) {
   return (
@@ -378,6 +390,8 @@ export function plan(d: Data, changed: Task[], tags: Tag[]) {
   ];
   for (const [id, kind, fs] of desired) {
     const old = d.records.find((r) => r.id === id);
+    if (kind === "task") for (const field of Object.keys(old?.fields ?? {}))
+      if (field.startsWith("image-") && !(field in fs)) fs[field] = "";
     for (const [field, v] of Object.entries(fs)) {
       if (old && value(old, field) === v) continue;
       ops.push({
@@ -478,6 +492,10 @@ export function project(d: Data, records: RecordValue[]) {
       t = {
         ...newTask(),
         id: r.id,
+        images: Object.keys(r.fields).sort().filter(k => k.startsWith("image-") && v(k)).map(k => {
+          const [step, data] = v(k).split("\n");
+          return { id: k.slice(6), step, data };
+        }),
         title: v("title"),
         details: v("details"),
         completed: v("completed") === "true",
@@ -542,7 +560,7 @@ export function resolve(
   project(d, d.records);
 }
 export function importBackup(d: Data, text: string) {
-  if (new TextEncoder().encode(text).length > 3 * 1024 * 1024)
+  if (new TextEncoder().encode(text).length > 64 * 1024 * 1024)
     throw Error("invalidBackup");
   let b;
   try {
