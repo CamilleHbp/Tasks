@@ -51,7 +51,12 @@ class TagSharingUiTest {
         ui.runOnIdle { screen.value = "create" }
         ui.onNodeWithText(label(R.string.action_save)).assertIsNotEnabled()
         ui.onNodeWithText(label(R.string.tag_name)).performTextInput(tag)
-        ui.onNodeWithText(label(R.string.action_save)).performScrollTo().assertIsEnabled()
+        ui.onNodeWithText(label(R.string.action_save)).assertIsEnabled()
+        ui.onNodeWithText(label(R.string.profile_handle)).performScrollTo().performTextInput("lee")
+        ui.waitUntil(20000) {
+            ui.onAllNodes(hasContentDescription(label(R.string.share_add)) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithContentDescription(label(R.string.share_add)).performScrollTo().performClick()
         fun capture(name: String) {
             ui.waitForIdle()
             val capture = instrumentation.uiAutomation.executeShellCommand("screencap -p")
@@ -61,6 +66,9 @@ class TagSharingUiTest {
         }
         capture("create")
         ui.onNodeWithText(label(R.string.action_save)).performClick()
+        ui.onNodeWithText(label(R.string.share_first)).assertExists()
+        ui.onNodeWithText(label(R.string.share_invite)).performClick()
+        ui.waitUntil(60000) {ui.onAllNodesWithContentDescription(label(R.string.share_tag)).fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithContentDescription(label(R.string.share_tag)).performClick()
         ui.waitUntil(60000) {
             ui.onAllNodes(hasText(label(R.string.share_create_code)) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
@@ -77,15 +85,7 @@ class TagSharingUiTest {
         ui.onNodeWithContentDescription(label(R.string.share_tag)).assertIsDisplayed()
         capture("existing")
         ui.onNodeWithContentDescription(label(R.string.share_tag)).performClick()
-        ui.onNodeWithText(label(R.string.profile_handle)).performTextInput("lee")
-        ui.waitUntil(20000) { ui.onAllNodes(hasContentDescription(label(R.string.share_add)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithContentDescription(label(R.string.share_add)).performScrollTo().performClick()
-        ui.waitUntil(60000) {
-            ui.onAllNodes(hasText(label(R.string.share_invite)) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
-        }
-        ui.onNodeWithText(label(R.string.share_invite)).performScrollTo().performClick()
-        ui.onAllNodesWithText(label(R.string.share_invite)).onLast().performClick()
-        ui.waitUntil(60000) { ui.onAllNodesWithText(label(R.string.share_sent)).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(label(R.string.profile_handle)).performScrollTo().assertExists()
         ui.onNodeWithText(label(R.string.action_close)).performClick()
         ui.runOnIdle { screen.value = "cloud" }
         val pill = ui.onNode(hasContentDescription(tag, substring = true) and hasClickAction())
