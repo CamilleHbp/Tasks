@@ -400,6 +400,8 @@
   "profileHandleTaken": "Cet identifiant est déjà utilisé. Choisissez-en un autre.",
   "shareTag": "Partager le tag",
   "sharedTag": "Partagé",
+  "pendingInvite": "invitation en attente",
+  "pendingInvites": "invitations en attente",
   "shareInvites": "Invitations",
   "shareMembers": "Membres",
   "shareInvite": "Inviter par identifiant",

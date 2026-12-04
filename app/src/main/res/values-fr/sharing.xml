@@ -23,4 +23,8 @@
     <string name="share_choose">Choisir une liste partagée</string>
     <string name="share_action">Partager</string>
     <string name="share_connect">Connectez votre compte de synchronisation pour accepter cette invitation.</string>
+    <plurals name="pending_invitations">
+        <item quantity="one">%1$d invitation en attente</item>
+        <item quantity="other">%1$d invitations en attente</item>
+    </plurals>
 </resources>

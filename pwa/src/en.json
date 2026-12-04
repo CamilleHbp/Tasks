@@ -400,6 +400,8 @@
   "profileHandleTaken": "That handle is already in use. Choose another.",
   "shareTag": "Share tag",
   "sharedTag": "Shared",
+  "pendingInvite": "pending invitation",
+  "pendingInvites": "pending invitations",
   "shareInvites": "Invitations",
   "shareMembers": "Members",
   "shareInvite": "Invite by handle",

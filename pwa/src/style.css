@@ -1421,3 +1421,30 @@ pre.command {
 .sync-identity form {display:grid;gap:12px;}
 
 .sharing-controls { display: grid; gap: .75rem; border: 0; padding: 0; min-width: 0; }
+
+.invitation-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.invitation-button .task-setting-icon { width: 22px; height: 22px; }
+.invitation-count {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -4px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #ad3037;
+  color: white;
+  font: 600 11px/17px system-ui, sans-serif;
+  text-align: center;
+}
+.tag-open strong .task-setting-icon {
+  width: 1em;
+  height: 1em;
+  margin-inline-start: .4em;
+  vertical-align: -.1em;
+}
