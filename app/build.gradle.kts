@@ -50,8 +50,8 @@ android {
         applicationId = "studio.camille.vervetwodo"
         minSdk = 26
         targetSdk = 37
-        versionCode = 128814
-        versionName = "1.1.1"
+        versionCode = 128815
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

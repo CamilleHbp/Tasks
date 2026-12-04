@@ -54,12 +54,13 @@ fun SharedTransitionScope.TaskEditPage(
     modifier: Modifier = Modifier,
     task: TaskEntity,
     onNavigateUp: () -> Unit,
+    tagScope: String? = null,
     onEdited: (TaskEntity?) -> Unit = {},
     viewModel: EditorViewModel = koinViewModel { parametersOf(task) }
 ) = TaskEditorPage(
     viewModel = viewModel,
     onSaved = { onEdited(viewModel.persisted); onNavigateUp() },
-    task = task,
+    task = task, tagScope = tagScope,
     modifier = modifier
         .sharedBounds(
             sharedContentState = rememberSharedContentState(key = "${Constants.KEY_TODO_ITEM_TRANSITION}_${task.id}"),
@@ -78,6 +79,7 @@ fun TaskEditorPage(
     onSaved: () -> Unit = onNavigateUp,
     quickAdd: Boolean = false,
     initialCategory: String = "",
+    tagScope: String? = null,
     initialDueDateMillis: Long? = null,
     viewModel: EditorViewModel = koinViewModel { parametersOf(task) }
 ) {
@@ -310,10 +312,10 @@ fun TaskEditorPage(
         text = stringResource(R.string.tip_discard_changes),
         onConfirm = { abandonFailed = false; onNavigateUp() }, onDismiss = { abandonFailed = false }
     )
-    ConfirmDialog(
-        visible = uiState.showDeleteConfirmDialog, iconRes = R.drawable.ic_delete,
-        text = stringResource(R.string.tip_delete_task, 1),
-        onConfirm = { viewModel.deleteTask() },
-        onDismiss = viewModel::hideDeleteConfirmDialog
-    )
+    if(uiState.showDeleteConfirmDialog && task!=null) {
+        var privateDelete by remember { mutableStateOf(false) }
+        cn.super12138.todo.ui.pages.collections.TaskRemovalDialog(listOf(task),tagScope,
+            onPrivate={privateDelete=true;viewModel.deleteTask()},onDone={viewModel.hideDeleteConfirmDialog();if(!privateDelete) onNavigateUp()},
+            onDismiss=viewModel::hideDeleteConfirmDialog)
+    }
 }

@@ -125,8 +125,8 @@ fun TopNavigation(
                         }) else null,
                         onBack = ::onBack,
                         toAdd = { backStack.add(VerveDoScreen.Editor.Add(initialTag = args.tagScope.orEmpty())) },
-                        toDetail = { backStack.add(VerveDoScreen.TaskDetail(it.id)) },
-                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it)) },
+                        toDetail = { backStack.add(VerveDoScreen.TaskDetail(it.id,args.tagScope)) },
+                        toEdit = { backStack.add(VerveDoScreen.Editor.Edit(it,args.tagScope)) },
                         toSettings = { backStack.add(VerveDoScreen.Settings.Main) }
                     )
                 }
@@ -142,7 +142,7 @@ fun TopNavigation(
                         taskId = args.taskId,
                         onBack = ::onBack,
                         onEdit = { before ->
-                            val route = VerveDoScreen.Editor.Edit(before)
+                            val route = VerveDoScreen.Editor.Edit(before,args.tagScope)
                             editResults[route] = { after -> detail.recordEdit(before, after) }
                             backStack.add(route)
                         }
@@ -151,7 +151,7 @@ fun TopNavigation(
 
                 entry<VerveDoScreen.Editor.Edit>(metadata = editorTransition()) { editorArgs ->
                     TaskEditPage(
-                        task = editorArgs.task,
+                        task = editorArgs.task, tagScope = editorArgs.tagScope,
                         onEdited = { editResults.remove(editorArgs)?.invoke(it) },
                         onNavigateUp = ::onBack
                     )

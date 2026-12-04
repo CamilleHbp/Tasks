@@ -72,9 +72,9 @@ class TaskViewModel(
     /**
      * 删除选择的待办
      */
-    fun deleteSelectedTask() {
+    fun deleteSelectedTask(ids: Set<Int> = uiState.value.selectedTaskIds) {
         viewModelScope.launch {
-            taskRepository.deleteTaskFromIds(uiState.value.selectedTaskIds)
+            taskRepository.deleteTaskFromIds(ids)
             clearAllTaskSelection()
         }
     }

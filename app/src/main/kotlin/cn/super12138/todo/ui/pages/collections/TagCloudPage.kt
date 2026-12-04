@@ -57,8 +57,21 @@ fun TagCloudPage(
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(viewModel, error) { viewModel.errors.collect { snackbar.showSnackbar(error) } }
+    val repo: cn.super12138.todo.logic.sync.SyncRepository = org.koin.compose.koinInject()
+    val sync by repo.status.collectAsStateWithLifecycle()
+    var shared by remember { mutableStateOf(emptySet<String>()) }
+    var shareTag by rememberSaveable { mutableStateOf<String?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sync.state.authenticated, sync.state.workspace, state.tags, refresh) {
+        if (!sync.state.authenticated) shared = emptySet()
+        else while (true) {
+            runCatching { repo.tagSharing("list").getJSONObject("tagsByName").keys().asSequence().toSet() }.onSuccess { shared = it }
+            kotlinx.coroutines.delay(20000)
+        }
+    }
+    shareTag?.let { TagSharingDialog(it.ifEmpty { null },repo,{shareTag=null},{refresh++}) }
     TagCloudContent(state, toTasks, viewModel::setFavorite, viewModel::reorderTags,
-        { editing = it }, { deleting = it }, toSettings, viewModel::dismissGestureHint, snackbar, syncIndicator = { cn.super12138.todo.ui.components.AppSyncStatusButton() })
+        { editing = it }, { if(it in shared) shareTag=it else deleting=it }, toSettings, viewModel::dismissGestureHint, snackbar, shared = shared, onShare = if(sync.state.authenticated) ({ shareTag=it }) else null, syncIndicator = { cn.super12138.todo.ui.components.AppSyncStatusButton() })
     editing?.let { tag ->
         TagManagementDialog(tag, onDismiss = { editing = null }, initialColor = state.colors[tag],
             viewModel = tagEditorViewModel)
@@ -80,6 +93,8 @@ internal fun TagCloudContent(
     toSettings: () -> Unit,
     onDismissHint: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    shared: Set<String> = emptySet(),
+    onShare: ((String) -> Unit)? = null,
     syncIndicator: @Composable () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -101,6 +116,7 @@ internal fun TagCloudContent(
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(painterResource(R.drawable.ic_search), stringResource(R.string.tag_search))
                     }
+                    onShare?.let { TextButton(onClick={it("")}) { Text(stringResource(R.string.share_invites)) } }
                     syncIndicator()
                     Box {
                         IconButton(onClick = { menu = true }) {
@@ -167,7 +183,7 @@ internal fun TagCloudContent(
                             }
                             Spacer(Modifier.height(20.dp))
                         }
-                        TagCloud(names, state, onOpen, onFavorite, onReorder, onEdit, onDelete)
+                        TagCloud(names, state, onOpen, onFavorite, onReorder, onEdit, onDelete, shared, onShare)
                     }
                     if (showUntagged) {
                         Spacer(Modifier.height(24.dp))
@@ -191,7 +207,7 @@ private fun TagCloud(
     onFavorite: (String, Boolean) -> Unit,
     onReorder: (List<String>) -> Unit,
     onEdit: (String) -> Unit,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit, shared: Set<String>, onShare: ((String) -> Unit)?
 ) {
     val positions = remember { mutableMapOf<String, Rect>() }
     var drag by remember { mutableStateOf<TagDrag?>(null) }
@@ -219,6 +235,7 @@ private fun TagCloud(
                 val currentDrag = drag?.takeIf { it.tag == tag }
                 TagCloudPill(tag, state.counts[tag] ?: 0, state.colors[tag]?.let(::Color)
                     ?: MaterialTheme.colorScheme.secondary, tag in state.favorites,
+                    shared = tag in shared, onShare = onShare?.let { { it(tag) } },
                     onOpen = { onOpen(tag) }, onFavorite = { onFavorite(tag, tag !in state.favorites) },
                     onEdit = { onEdit(tag) },
                     onDelete = { onDelete(tag) },
@@ -258,6 +275,7 @@ private fun TagCloudPill(
     count: Int,
     color: Color,
     favorite: Boolean,
+    shared: Boolean, onShare: (() -> Unit)?,
     onOpen: () -> Unit,
     onFavorite: () -> Unit,
     onEdit: () -> Unit,
@@ -280,6 +298,8 @@ private fun TagCloudPill(
     val favoriteLabel = stringResource(if (favorite) R.string.tag_favorite_remove else R.string.tag_favorite_add)
     val editLabel = stringResource(R.string.tag_edit)
     val deleteLabel = stringResource(R.string.tag_delete)
+    val shareLabel = stringResource(R.string.share_tag)
+    val sharedLabel = stringResource(R.string.shared_tag)
     val favoriteState = stringResource(R.string.tag_favorite_state)
     val actionsLabel = stringResource(R.string.tag_actions)
     val moveEarlierLabel = stringResource(R.string.tag_move_earlier)
@@ -314,11 +334,12 @@ private fun TagCloudPill(
                 )
             }
                 .semantics(mergeDescendants = true) {
-                    contentDescription = description
+                    contentDescription = if(shared) "$description · $sharedLabel" else description
                     if (favorite) stateDescription = favoriteState
                     onLongClick(actionsLabel) { menu = true; true }
                     customActions = buildList {
                         add(CustomAccessibilityAction(favoriteLabel) { onFavorite(); true })
+                        onShare?.let { add(CustomAccessibilityAction(shareLabel) { it(); true }) }
                         add(CustomAccessibilityAction(editLabel) { onEdit(); true })
                         add(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
                         onMoveEarlier?.let { add(CustomAccessibilityAction(moveEarlierLabel) { it(); true }) }
@@ -338,7 +359,7 @@ private fun TagCloudPill(
         ) {
             cn.super12138.todo.ui.components.TagArtwork(name, Modifier.size(28.dp).clearAndSetSemantics {})
             if (favorite) Icon(painterResource(R.drawable.ic_star), null, Modifier.size(16.dp), tint = foreground)
-            Text(name, color = foreground, style = MaterialTheme.typography.labelLarge,
+            Text(if(shared) "$name · $sharedLabel" else name, color = foreground, style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
             Text(number, color = foreground, style = MaterialTheme.typography.labelLarge.copy(
                 fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), modifier = Modifier.clearAndSetSemantics {})
@@ -347,6 +368,7 @@ private fun TagCloudPill(
             DropdownMenuItem(text = { Text(favoriteLabel) },
                 leadingIcon = { Icon(painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline), null) },
                 onClick = { menu = false; onFavorite() })
+            onShare?.let { DropdownMenuItem(text={Text(shareLabel)}, onClick={menu=false;it()}) }
             DropdownMenuItem(text = { Text(editLabel) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit_task), null) },
                 onClick = { menu = false; onEdit() })

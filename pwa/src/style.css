@@ -1419,3 +1419,5 @@ pre.command {
 .sync-account-row span {color:var(--muted);}
 .sync-account-row button,.connection-toggle {min-height:44px;}
 .sync-identity form {display:grid;gap:12px;}
+
+.sharing-controls { display: grid; gap: .75rem; border: 0; padding: 0; min-width: 0; }

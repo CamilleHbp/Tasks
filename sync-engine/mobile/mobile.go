@@ -74,8 +74,8 @@ func (c *Client) Call(method, payload string) string {
 	defer cancel()
 	var err error
 	switch method {
-	case "profile":
-		return c.profile(ctx, payload)
+	case "profile", "sharing":
+		return c.workspaceRequest(ctx, method, payload)
 	case "state":
 	case "connect":
 		var p struct {

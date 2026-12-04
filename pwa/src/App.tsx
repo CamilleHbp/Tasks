@@ -26,7 +26,8 @@ import {
   BulkModal,
 } from "./components";
 import { Settings, SyncSettings } from "./Settings";
-import { sync, onSync, startSync, SyncStatus } from "./sync";
+import { SharedRemovalDialog, SharingDialog, cachedSharing, readSharing, emptySharing, type Sharing } from "./Sharing";
+import { api, sync, onSync, startSync, SyncStatus } from "./sync";
 import { remind } from "./reminders";
 import { updatePush } from "./push";
 import {
@@ -68,6 +69,44 @@ export default function App() {
     const collator = new Intl.Collator(locale(storedData.preferences.language), { sensitivity: "base" });
     return { ...storedData, tags: [...storedData.tags].sort((a, b) => collator.compare(a.name.trim(), b.name.trim())) };
   }, [storedData]);
+  const [sharing, setSharing] = useState<Sharing>(emptySharing);
+  const [sharePanel, setSharePanel] = useState<string | null>(() =>
+    location.hash.startsWith("#invite=") ? "" : null,
+  );
+  const [removeQueue, setRemoveQueue] = useState<string[]>([]);
+  const workspace = data?.syncOrigin || "";
+  const connected = !!data?.connected;
+  const refreshSharing = React.useCallback(async () => {
+    if (connected) setSharing(await readSharing(workspace));
+  }, [connected, workspace]);
+  useEffect(() => {
+    let active = true;
+    setSharing(connected ? cachedSharing(workspace) : emptySharing);
+    if (connected && location.hash.startsWith("#invite=")) {
+      setPanel("");
+      setSharePanel("");
+    }
+    const refresh = async () => {
+      if (!connected) return;
+      try {
+        const result = await readSharing(workspace);
+        if (active) setSharing(result);
+      } catch {
+        /* Offline task editing stays available. */
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 20000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [connected, workspace]);
+  const closeSharing = () => {
+    setSharePanel(null);
+    if (location.hash.startsWith("#invite="))
+      history.replaceState(null, "", location.pathname + location.search);
+  };
   const searchRef = useRef<HTMLInputElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const focusAfterChange = useRef<string | null>(null);
@@ -232,7 +271,16 @@ export default function App() {
   const action = (fn: (d: Data) => void, message = "") => {
     void run(fn, message).catch(() => {});
   };
-  const remove = (ids: string[]) =>
+  const remove = (ids: string[]) => {
+    const shared = ids.filter(id => data?.tasks.find(task => task.id === id)?.tags.some(tag => sharing.tags[tag]));
+    if (shared.length) {
+      setTask(undefined);
+      setRemoveQueue([...shared, ...ids.filter(id => !shared.includes(id))]);
+      return;
+    }
+    removePrivate(ids);
+  };
+  const removePrivate = (ids: string[]) =>
     setConfirm({
       message: "deleteBody",
       action: () => {
@@ -389,6 +437,9 @@ export default function App() {
       )}
     </button>
   );
+  const removingTask = data.tasks.find(task => task.id === removeQueue[0]);
+  const removalTags = data.tags.filter(tag => sharing.tags[tag.id] && removingTask?.tags.includes(tag.id)
+    && (!tagFilter || !removingTask.tags.includes(tagFilter) || !sharing.tags[tagFilter] || tag.id === tagFilter));
   return (
     <div className={`app ${prefs.compact ? "compact" : ""}`}>
       <aside className="sidebar">
@@ -406,7 +457,9 @@ export default function App() {
           }
         >
           ＋ {t("newTask")}
-          <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} N</kbd>
+          <kbd>
+            {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} N
+          </kbd>
         </button>
         <nav aria-label={t("appName")}>
           {nav("agenda", "▤")}
@@ -605,6 +658,14 @@ export default function App() {
         )}
         {view === "tags" ? (
           <div className="tag-list">
+            {connected && (
+              <button onClick={() => setSharePanel("")}>
+                {t("shareInvites")}
+                {sharing.invitations.length
+                  ? " (" + sharing.invitations.length + ")"
+                  : ""}
+              </button>
+            )}
             {data.tags
               .filter((tag) =>
                 tag.name.toLowerCase().includes(search.toLowerCase()),
@@ -616,7 +677,10 @@ export default function App() {
                     onClick={() => navigate("agenda", tag.id)}
                   >
                     <Artwork tag={tag} />
-                    <strong>{tag.name}</strong>
+                    <strong>
+                      {tag.name}
+                      {sharing.tags[tag.id] && " · " + t("sharedTag")}
+                    </strong>
                     <span className="muted">
                       {
                         live.filter(
@@ -626,27 +690,39 @@ export default function App() {
                       {t("taskCount")}
                     </span>
                   </button>
+                  {connected && (
+                    <button
+                      onClick={() => setSharePanel(tag.id)}
+                      aria-label={t("shareTag") + " " + tag.name}
+                    >
+                      {t("shareAction")}
+                    </button>
+                  )}
                   <button onClick={() => setTag(tag)}>{t("edit")}</button>
                   <button
                     className="danger"
                     aria-label={`${t("deleteTag")} ${tag.name}`}
                     onClick={() =>
-                      setConfirm({
-                        message: "deleteTagBody",
-                        action: () =>
-                          action((d) =>
-                            commit(
-                              d,
-                              d.tasks
-                                .filter((t) => t.tags.includes(tag.id))
-                                .map((t) => ({
-                                  ...t,
-                                  tags: t.tags.filter((id) => id !== tag.id),
-                                })),
-                              d.tags.filter((t) => t.id !== tag.id),
-                            ),
-                          ),
-                      })
+                      sharing.tags[tag.id]
+                        ? setSharePanel(tag.id)
+                        : setConfirm({
+                            message: "deleteTagBody",
+                            action: () =>
+                              action((d) =>
+                                commit(
+                                  d,
+                                  d.tasks
+                                    .filter((t) => t.tags.includes(tag.id))
+                                    .map((t) => ({
+                                      ...t,
+                                      tags: t.tags.filter(
+                                        (id) => id !== tag.id,
+                                      ),
+                                    })),
+                                  d.tags.filter((t) => t.id !== tag.id),
+                                ),
+                              ),
+                          })
                     }
                   >
                     {t("delete")}
@@ -841,6 +917,48 @@ export default function App() {
           )}
         </div>
       </main>
+      {sharePanel !== null &&
+        (connected ? (
+          <SharingDialog
+            key={workspace + sharePanel}
+            t={t}
+            state={sharing}
+            tag={data.tags.find((tag) => tag.id === sharePanel)}
+            workspace={workspace}
+            refresh={refreshSharing}
+            close={closeSharing}
+            initialCode={sharePanel === "" ? location.hash.slice(8) : ""}
+          />
+        ) : (
+          <Modal title={t("shareInvites")} onClose={closeSharing}>
+            <p>{t("shareConnect")}</p>
+            <button
+              onClick={() => {
+                setSharePanel(null);
+                setPanel("sync");
+              }}
+            >
+              {t("settings")}
+            </button>
+          </Modal>
+        ))}
+      {removingTask && (
+        <SharedRemovalDialog
+          key={removingTask.id}
+          t={t}
+          title={removingTask.title}
+          tags={removalTags}
+          workspace={workspace}
+          task={removingTask.id}
+          close={() => setRemoveQueue([])}
+          done={() => {
+            const remaining = removeQueue.slice(1);
+            setRemoveQueue([]);
+            setSelected([]);
+            if (remaining.length) remove(remaining);
+          }}
+        />
+      )}
       {notice && (
         <div className="toast" role="status">
           <span>{t(notice)}</span>
@@ -860,6 +978,13 @@ export default function App() {
             setTask(undefined);
           }}
           onSave={save}
+          deleteLabel={
+            tagFilter &&
+            sharing.tags[tagFilter] &&
+            task.tags.includes(tagFilter)
+              ? t("shareRemove").replace("{tag}", data.tags.find(tag => tag.id === tagFilter)?.name || sharing.tags[tagFilter].name)
+              : undefined
+          }
           onDelete={(id) => remove([id])}
         />
       )}

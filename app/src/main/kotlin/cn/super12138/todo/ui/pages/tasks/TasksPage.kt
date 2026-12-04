@@ -258,15 +258,8 @@ fun SharedTransitionScope.TasksPage(
                 }
             }
         }
-        ConfirmDialog(
-            visible = uiState.showDeleteConfirmDialog,
-            iconRes = R.drawable.ic_delete,
-            text = stringResource(R.string.tip_delete_task, uiState.selectedTaskIds.size),
-            onConfirm = {
-                viewModel.deleteSelectedTask()
-                viewModel.exitMultiSelectMode()
-            },
-            onDismiss = viewModel::hideDeleteConfirmDialog
-        )
+        if (uiState.showDeleteConfirmDialog) cn.super12138.todo.ui.pages.collections.TaskRemovalDialog(
+            uiState.originalTaskList.filter { it.id in uiState.selectedTaskIds },null,viewModel::deleteSelectedTask,
+            onDone={viewModel.hideDeleteConfirmDialog();viewModel.exitMultiSelectMode()},onDismiss=viewModel::hideDeleteConfirmDialog)
     }
 }

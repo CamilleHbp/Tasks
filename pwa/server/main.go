@@ -25,6 +25,7 @@ import (
 
 type engine interface{ Call(string, string) string }
 type gateway struct {
+	sharing                                                            *sharingService
 	sessionName                                                        string
 	engine                                                             engine
 	origin, legacyOrigin, migrationOrigin, upstream, directory, assets string
@@ -158,6 +159,15 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !g.authenticated(r) {
 		fail(w, 401)
+		return
+	}
+	if r.URL.Path == "/api/sharing" && g.sharing != nil {
+		p, err := g.shareProfile()
+		if err != nil {
+			fail(w, 503)
+			return
+		}
+		g.sharing.serve(g, p, w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/push/") {
@@ -394,7 +404,7 @@ func openGateway(directory, upstream, sessionName string) *gateway {
 	if err := g.openPush(); err != nil {
 		log.Fatal(err)
 	}
-	e.StartUpdates(updateListener{g.signal})
+
 	go g.reminderLoop()
 	return g
 }
@@ -553,6 +563,7 @@ func main() {
 			ws.byAccount[account] = g
 		}
 	}
+	startSharing(ws, directory)
 	server := http.Server{Addr: env("LISTEN_ADDR", "127.0.0.1:8791"), Handler: ws, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	log.Printf("Tasks web listening on %s", server.Addr)
 	log.Fatal(server.ListenAndServe())
@@ -581,6 +592,9 @@ func (g *gateway) signal() {
 		return
 	}
 	g.lastView = digest
+	if g.sharing != nil {
+		g.sharing.changed()
+	}
 	for ch := range g.watchers {
 		select {
 		case ch <- struct{}{}:

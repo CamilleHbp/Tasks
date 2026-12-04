@@ -28,6 +28,7 @@ export async function api(path: string, body: unknown = {}, workspace?: string) 
   });
   if (response.status === 401) throw Error("signIn");
   if (!response.ok) {
+    if (path === "sharing") throw Error((await response.json().catch(() => ({}))).error || "shareError");
     if (path === "profile" && response.status === 409) throw Error("handleTaken");
     if (response.status === 400 && (await response.json().catch(() => ({}))).error === "unknownSyncServer")
       throw Error("unknownSyncServer");

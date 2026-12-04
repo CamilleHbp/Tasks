@@ -607,7 +607,7 @@ export function TaskModal({
   t,
   onClose,
   onSave,
-  onDelete,
+  onDelete, deleteLabel,
 }: {
   task: Task;
   data: Data;
@@ -615,6 +615,7 @@ export function TaskModal({
   onClose: () => void;
   onSave: (task: Task, base: Task) => Promise<Task>;
   onDelete: (id: string) => void;
+  deleteLabel?: string;
 }) {
   type FieldName = "title" | "notes" | "checklist" | "schedule" | "tags";
   const [active, setActive] = useState<FieldName | "new" | null>(
@@ -830,7 +831,7 @@ export function TaskModal({
           <>
             {!creating && <button className="danger" disabled={closing}
               onClick={async () => { if (await persist(desired.current)) onDelete(draft.id); }}>
-              {t("delete")}
+              {deleteLabel || t("delete")}
             </button>}
             <span className="spacer" />
             <button disabled={closing || !changed} onClick={revertAll}>{t("revertAll")}</button>

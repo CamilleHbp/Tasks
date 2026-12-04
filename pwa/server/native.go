@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Route only to a configured workspace. Each backend still authenticates its
@@ -22,7 +23,7 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 	route := strings.TrimPrefix(r.URL.Path, "/api/v1/")
 	login := route == "login"
 	switch route {
-	case "profile", "login", "logout", "checkpoint", "sync", "native":
+	case "sharing", "profile", "login", "logout", "checkpoint", "sync", "native":
 		if r.Method != http.MethodPost || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			fail(w, 405)
 			return
@@ -38,6 +39,7 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 	}
 	g := ws.primary
 	token := ""
+	var loginCode string
 	if login {
 		var input struct {
 			Code string `json:"code"`
@@ -59,6 +61,7 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 			}
 
 		}
+		loginCode = input.Code
 		b, _ := json.Marshal(input)
 		r.Body = io.NopCloser(bytes.NewReader(b))
 		r.ContentLength = int64(len(b))
@@ -84,6 +87,38 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 		}
 		token = raw
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+	}
+	if route == "sharing" {
+		if g.sharing == nil {
+			fail(w, 404)
+			return
+		}
+		req, err := http.NewRequestWithContext(r.Context(), "POST", g.upstream+"/api/v1/profile", strings.NewReader(`{"action":"get"}`))
+		if err != nil {
+			fail(w, 503)
+			return
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("X-Sync-Namespace", "studio.camille.vervetwodo.task.v1")
+		req.Header.Set("Content-Type", "application/json")
+		client := http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		resp, err := client.Do(req)
+		if err != nil {
+			fail(w, 503)
+			return
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != 200 {
+			fail(w, resp.StatusCode)
+			return
+		}
+		var profile sharingProfile
+		if json.NewDecoder(io.LimitReader(resp.Body, 65536)).Decode(&profile) != nil || profile.ID == "" {
+			fail(w, 403)
+			return
+		}
+		g.sharing.serve(g, profile, w, r)
+		return
 	}
 	target, err := url.Parse(g.upstream)
 	if err != nil {
@@ -117,6 +152,17 @@ func (ws workspaces) native(w http.ResponseWriter, r *http.Request) {
 			}
 			if raw == "" {
 				return io.ErrUnexpectedEOF
+			}
+			if g.sharing != nil {
+				// A native-only account also needs a gateway replica for cross-account delivery.
+				go func() {
+					if _, err := g.shareProfile(); err != nil {
+						var result struct{}
+						if g.replica("connect", map[string]string{"origin": g.upstream, "code": loginCode}, &result) == nil {
+							g.sharing.changed()
+						}
+					}
+				}()
 			}
 			result["token"], _ = json.Marshal(hash(g.upstream) + "." + raw)
 			b, err := json.Marshal(result)

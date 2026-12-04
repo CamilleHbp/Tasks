@@ -1,0 +1,26 @@
+<resources>
+    <string name="share_tag">Partager le tag</string>
+    <string name="shared_tag">Partagé</string>
+    <string name="share_invites">Invitations</string>
+    <string name="share_members">Membres</string>
+    <string name="share_invite">Inviter par identifiant</string>
+    <string name="share_create_code">Créer un code d’invitation</string>
+    <string name="share_link">Lien d’invitation</string>
+    <string name="share_copy">Copier le lien</string>
+    <string name="share_copied">Lien copié</string>
+    <string name="share_sent">Invitation envoyée</string>
+    <string name="share_leave">Quitter le tag partagé</string>
+    <string name="share_confirm_leave">Confirmer le départ de ce tag</string>
+    <string name="share_code">Code ou lien d’invitation</string>
+    <string name="share_preview">Afficher l’invitation</string>
+    <string name="share_accept">Accepter l’invitation</string>
+    <string name="share_accepted">Invitation acceptée</string>
+    <string name="share_error">Impossible de mettre à jour le partage. Vérifiez votre connexion et réessayez.</string>
+    <string name="handle_unknown">Aucun compte Tasks ne correspond à cet identifiant.</string>
+    <string name="already_member">Cette personne est déjà membre de ce tag partagé.</string>
+    <string name="sharing_unavailable">Cette invitation ou ce tag partagé n’est plus disponible.</string>
+    <string name="share_remove">Retirer de %1$s</string>
+    <string name="share_choose">Choisir une liste partagée</string>
+    <string name="share_action">Partager</string>
+    <string name="share_connect">Connectez votre compte de synchronisation pour accepter cette invitation.</string>
+</resources>

@@ -87,6 +87,29 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
         reconcile(); call("sync"); reconcile()
     }
 
+    private val shareCache by lazy { context.getSharedPreferences("shared-tag-memberships",Context.MODE_PRIVATE) }
+    fun cachedSharedTags(): Set<String> = shareCache.getStringSet(status.value.state.workspace,emptySet()).orEmpty().toSet()
+
+    suspend fun tagSharing(action: String, tagName: String? = null, arguments: Map<String,String> = emptyMap()): org.json.JSONObject = withContext(Dispatchers.IO) {
+        val request = org.json.JSONObject().put("action", action)
+        arguments.forEach { (key,value) -> request.put(key,value) }
+        if (tagName != null) {
+            tags.initialize()
+            val tag = dao.syncTags().firstOrNull { !it.deleted && it.name == tagName } ?: throw SyncFailure("sharingUnavailable")
+            request.put("tag",tag.id)
+        }
+        val result = org.json.JSONObject(native.call("sharing",request.toString()))
+        if (result.has("error")) throw SyncFailure(result.getString("error"))
+        if (action == "list") {
+            val shared = result.optJSONObject("tags") ?: org.json.JSONObject()
+            val named = org.json.JSONObject()
+            dao.syncTags().filter { !it.deleted && shared.has(it.id) }.forEach { named.put(it.name,shared.getJSONObject(it.id)) }
+            result.put("tagsByName",named)
+            shareCache.edit().putStringSet(status.value.state.workspace,named.keys().asSequence().toSet()).apply()
+        }
+        result
+    }
+
     suspend fun profile(request: org.json.JSONObject): org.json.JSONObject = withContext(Dispatchers.IO) {
         val result = org.json.JSONObject(native.call("profile", request.toString()))
         if (result.has("error")) throw SyncFailure(result.getString("error"))

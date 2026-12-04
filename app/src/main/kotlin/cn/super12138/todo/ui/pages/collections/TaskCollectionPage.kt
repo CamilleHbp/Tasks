@@ -322,16 +322,9 @@ fun TaskCollectionPage(
             TaskViewOptions(state.config, tags, onChange = { changed -> viewModel.configure { changed } })
         }
     }
-    if (confirmingDelete) AlertDialog(
-        onDismissRequest = { confirmingDelete = false },
-        title = { Text(stringResource(R.string.action_delete)) },
-        text = { Text(stringResource(R.string.tip_delete_task, selected.size)) },
-        confirmButton = { TextButton(onClick = {
-            val ids = selected.toSet()
-            confirmingDelete = false
-            scope.launch { if (viewModel.delete(ids)) selected = emptyList() }
-        }) { Text(stringResource(R.string.action_delete)) } },
-        dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.action_cancel)) } })
+    if (confirmingDelete) TaskRemovalDialog(state.tasks.filter { it.id in selected },tagScope,
+        onPrivate={ids -> scope.launch { viewModel.delete(ids) }},
+        onDone={confirmingDelete=false;selected=emptyList()},onDismiss={confirmingDelete=false})
 }
 
 @Composable

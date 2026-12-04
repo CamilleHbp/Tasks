@@ -17,7 +17,7 @@ import (
 
 // Use the same authenticated HTTPS workspace as sync. Read just the transport
 // fields from the existing replica, including its workspace routing prefix.
-func (c *Client) profile(ctx context.Context, payload string) string {
+func (c *Client) workspaceRequest(ctx context.Context, method, payload string) string {
 	db, err := sql.Open("sqlite", filepath.Join(c.directory, "sync.sqlite"))
 	if err != nil {
 		return `{"error":"storage_unavailable"}`
@@ -32,7 +32,7 @@ func (c *Client) profile(ctx context.Context, payload string) string {
 	if err != nil || addr.User != nil || addr.Host == "" || (addr.Scheme != "https" && !(addr.Scheme == "http" && (addr.Hostname() == "localhost" || net.ParseIP(addr.Hostname()).IsLoopback()))) {
 		return `{"error":"invalid_origin"}`
 	}
-	req, err := http.NewRequestWithContext(ctx, "POST", origin+"/api/v1/profile", bytes.NewBufferString(payload))
+	req, err := http.NewRequestWithContext(ctx, "POST", origin+"/api/v1/"+method, bytes.NewBufferString(payload))
 	if err != nil {
 		return `{"error":"invalid_origin"}`
 	}
@@ -50,8 +50,11 @@ func (c *Client) profile(ctx context.Context, payload string) string {
 		return `{"error":"profile_unavailable"}`
 	}
 	if res.StatusCode != 200 {
-		var p struct{ Code string }
+		var p struct{ Code, Error string }
 		_ = json.Unmarshal(data, &p)
+		if p.Code == "" {
+			p.Code = p.Error
+		}
 		if p.Code == "" {
 			p.Code = "profile_unavailable"
 		}

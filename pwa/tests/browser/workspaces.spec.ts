@@ -17,13 +17,16 @@ test("a public sync address stays in the form after discovery, sign-in, and relo
   await page.locator(".sync-pill").click();
   const field = page.getByLabel("Sync URL",{exact:true});
   await expect(field).toHaveValue(alias);
+  await page.locator("summary").filter({hasText:"Sync URL"}).click();
   await field.fill(alias + "/");
   await page.getByLabel("Access code",{exact:true}).fill("test-only-code");
   await page.locator("form button.primary").click();
+  await page.getByRole("button",{name:"Connection settings"}).click();
   await expect(page.getByLabel("Access code",{exact:true})).toHaveValue("");
   await expect(field).toHaveValue(alias + "/");
   await page.reload();
   await page.locator(".sync-pill").click();
+  await page.getByRole("button",{name:"Connection settings"}).click();
   await expect(field).toHaveValue(alias + "/");
 });
 
@@ -45,10 +48,13 @@ test("changing sync URL keeps pending edits and saved tasks with their original 
   const field=page.getByLabel("Sync URL",{exact:true});
   await expect(field).toHaveValue(primary);
   const connect=async(url:string)=>{
+    const options=page.getByRole("button",{name:"Connection settings"});
+    if(await options.isVisible()) await options.click();
+    await page.locator("summary").filter({hasText:"Sync URL"}).click();
     await field.fill(url);
     await page.getByLabel("Access code",{exact:true}).fill("test-only-code");
     await page.locator("form button.primary").click();
-    await expect(page.getByLabel("Access code",{exact:true})).toHaveValue("");
+    await expect(page.getByRole("button",{name:"Connection settings"})).toHaveAttribute("aria-expanded","false");
   };
   await connect(primary);
   await connect(secondary);
@@ -56,7 +62,9 @@ test("changing sync URL keeps pending edits and saved tasks with their original 
   await expect(page.locator(".task-row")).toHaveCount(0);
   await page.reload();
   await page.locator(".sync-pill").click();
+  await page.getByRole("button",{name:"Connection settings"}).click();
   await expect(field).toHaveValue(secondary);
+  await page.getByRole("button",{name:"Connection settings"}).click();
   await connect(primary);
   await page.getByRole("button",{name:"Close",exact:true}).last().click();
   await expect(page.locator(".task-row")).toContainText("Private sample on the first server");
@@ -86,10 +94,12 @@ test("sign-in feedback distinguishes a rejected code and masks saved access", as
   await expect(page.getByRole("status").filter({hasText:"Access code rejected"})).toBeVisible();
   await code.fill("sample-valid");
   await submit.click();
-  await expect(page.getByRole("status").filter({hasText:"Connected to your private workspace"})).toBeVisible();
+  await expect(page.getByRole("status").filter({hasText:"Up to date"})).toBeVisible();
+  await page.getByRole("button",{name:"Connection settings"}).click();
   await expect(code).toHaveValue("");
   await expect(code).toHaveAttribute("placeholder","********");
   await code.fill("sample-replacement");
+  await page.locator("summary").filter({hasText:"Sync URL"}).click();
   await page.getByLabel("Sync URL",{exact:true}).fill("https://another.example");
   await expect(code).toHaveValue("");
   await expect(code).toHaveAttribute("placeholder","");

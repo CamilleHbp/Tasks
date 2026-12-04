@@ -1,0 +1,94 @@
+import { test, expect } from "@playwright/test";
+
+test("invitation link previews the inviter and tag before accepting", async ({
+  page,
+}) => {
+  const origin = "https://primary.example";
+  const code = "example.single-use-secret";
+  let accepted = false;
+  await page.route("**/.well-known/vervetwodo-sync", (r) =>
+    r.fulfill({ json: { syncOrigin: origin } }),
+  );
+  await page.route("**/api/**", async (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === "/api/events")
+      return r.fulfill({ contentType: "text/event-stream", body: "" });
+    if (path === "/api/login")
+      return r.fulfill({ json: { ok: true, syncOrigin: origin } });
+    if (path === "/api/sharing") {
+      const body = r.request().postDataJSON();
+      if (body.action === "preview") {
+        expect(body.code).toBe(code);
+        return r.fulfill({
+          json: {
+            id: "invitation",
+            name: "Errands",
+            inviter: { name: "Alex", handle: "alex" },
+          },
+        });
+      }
+      if (body.action === "accept") {
+        expect(body.code).toBe(code);
+        accepted = true;
+        return r.fulfill({ json: { ok: true } });
+      }
+      return r.fulfill({ json: { tags: {}, invitations: [] } });
+    }
+    return r.fulfill({
+      json: { state: { records: [] }, telemetry: { confirmed: true } },
+    });
+  });
+  await page.goto("/#invite=" + code);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Settings" })
+    .click();
+  await page
+    .getByLabel("Access code", { exact: true })
+    .fill("sample-account-access");
+  await page.locator("form button.primary").click();
+  const dialog = page.getByRole("dialog", { name: "Invitations" });
+  await expect(dialog).toContainText("Errands");
+  await expect(dialog).toContainText("Alex (@alex)");
+  expect(accepted).toBe(false);
+  await dialog.getByRole("button", { name: "Accept invitation" }).click();
+  await expect(dialog).toContainText("Invitation accepted");
+  expect(accepted).toBe(true);
+});
+
+test("join a live workspace invitation and edit its shared task", async ({
+  page,
+}) => {
+  const origin = process.env.TASKS_FIXTURE_URL;
+  test.skip(!origin, "requires the isolated sharing fixture");
+  await page.goto(origin + "/#invite=" + process.env.TASKS_FIXTURE_INVITATION);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Settings" })
+    .click();
+  await page.locator("summary").filter({ hasText: "Sync URL" }).click();
+  await page
+    .getByLabel("Sync URL", { exact: true })
+    .fill("https://tasks.example");
+  await page
+    .getByLabel("Access code", { exact: true })
+    .fill(process.env.TASKS_FIXTURE_ACCESS!);
+  await page.locator("form button.primary").click();
+  const invitation = page.getByRole("dialog", { name: "Invitations" });
+  await expect(invitation).toContainText("Garden");
+  await expect(invitation).toContainText("Alex (@alex)");
+  await invitation.getByRole("button", { name: "Accept invitation" }).click();
+  await expect(invitation).toContainText("Invitation accepted");
+  await invitation.getByRole("button", { name: "Close" }).first().click();
+  await page.getByRole("combobox", { name: "Status" }).selectOption("all");
+  await expect(page.locator(".task-row")).toHaveCount(1, { timeout: 25000 });
+  await expect(page.locator(".task-row")).toContainText("Blue paint");
+  await expect(
+    page.getByRole("button", { name: "Private", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Reopen task: Blue paint", exact: true })
+    .click();
+  await expect(page.locator(".task-row")).not.toHaveClass(/completed/);
+  await expect(page.locator(".sync-pill")).toContainText("Up to date");
+});
