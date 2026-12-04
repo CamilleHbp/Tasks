@@ -12,6 +12,7 @@ async function create(page: any, title: string) {
   await page.locator(".new-task").click();
   await page.getByLabel("Title", { exact: true }).fill(title);
   await page.getByRole("button", { name: "Create task", exact: true }).last().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 test("create, markdown, checklist, metadata, recurrence, undo and offline reload", async ({
   page,
