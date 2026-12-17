@@ -104,3 +104,46 @@ test("sign-in feedback distinguishes a rejected code and masks saved access", as
   await expect(code).toHaveValue("");
   await expect(code).toHaveAttribute("placeholder","");
 });
+
+test("a check in flight cannot swallow a new edit or clear it on a malformed reply", async ({page}) => {
+  let entered!: () => void, release!: () => void;
+  const checking = new Promise<void>(resolve => { entered = resolve; });
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const origin = "https://tasks.camille.studio";
+  await page.route("**/.well-known/vervetwodo-sync", route => route.fulfill({ json:{syncOrigin:origin} }));
+  let uploads = 0;
+  await page.route("**/api/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/login") {
+      expect(route.request().postDataJSON().code).toBe("sample");
+      return route.fulfill({ json:{ ok:true, syncOrigin:origin } });
+    }
+    if (path === "/api/check") {
+      entered();
+      await blocked;
+      return route.fulfill({json:{state:{records:[]},telemetry:{confirmed:true}}});
+    }
+    if (path === "/api/apply") {
+      uploads++;
+      return route.fulfill({json:{state:{}}});
+    }
+    if (path === "/api/events") return route.fulfill({contentType:"text/event-stream",body:""});
+    return route.fulfill({status:503, json:{}});
+  });
+  await page.goto("/");
+  await page.locator(".sync-pill").click();
+  await page.getByLabel("Access code",{exact:true}).fill(" sample ");
+  await page.locator("form button.primary").click();
+  await checking;
+  await page.getByRole("button",{name:"Close",exact:true}).last().click();
+  await page.locator(".new-task").click();
+  await page.getByLabel("Title",{exact:true}).fill("During the check");
+  await page.getByRole("button",{name:"Create task",exact:true}).last().click();
+  await expect(page.locator(".task-row")).toContainText("During the check");
+  release();
+  await expect.poll(() => uploads).toBe(1);
+  await expect(page.locator(".task-row")).toContainText("During the check");
+  await page.reload();
+  await expect.poll(() => uploads).toBe(2);
+  await expect(page.locator(".task-row")).toContainText("During the check");
+});

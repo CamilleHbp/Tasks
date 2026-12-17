@@ -25,6 +25,8 @@ func Endpoint(path string) (string, error) {
 	return origin + path, nil
 }
 
+var ErrRateLimited = errors.New("profile rate limited")
+
 // Resolve returns an empty account for an invalid key or an unconfigured service.
 func Resolve(ctx context.Context, code string) (string, error) {
 	if os.Getenv("SYNC_PROFILE_ORIGIN") == "" || len(code) < 32 || len(code) > 128 {
@@ -49,6 +51,9 @@ func Resolve(ctx context.Context, code string) (string, error) {
 		return "", err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests {
+		return "", ErrRateLimited
+	}
 	if res.StatusCode == http.StatusUnauthorized {
 		return "", nil
 	}

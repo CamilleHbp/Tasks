@@ -5,6 +5,8 @@ import cn.super12138.todo.VerveDoApp
 import cn.super12138.todo.logic.database.TaskDao
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.channels.Channel
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.camille.vervetwodo.integration.*
@@ -23,10 +25,20 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
     private var started = false
     @Volatile private var foreground = false
 
+    // Keep at most one follow-up during a slow exchange. A later change
+    // notification must never downgrade a pending network reconnect.
+    private val requests = Channel<Unit>(Channel.CONFLATED)
+    private val reconnectRequested = AtomicBoolean()
+
+    private fun requestSync(reconnect: Boolean = false) {
+        if (reconnect) reconnectRequested.set(true)
+        requests.trySend(Unit)
+    }
+
     fun onForeground() {
         foreground = true
         mutable.update { it.copy(telemetry = it.telemetry.copy(checked = false, confirmed = false)) }
-        scope.launch { synchronize() }
+        requestSync(reconnect = true)
     }
     fun onBackground() { foreground = false }
 
@@ -34,17 +46,23 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
     fun start() {
         if (started) return
         started = true
-        scope.launch { dao.observeSyncRevision().distinctUntilChanged().onEach { mutable.update { it.copy(localChanges = true) } }.debounce(500).collect { synchronize() } }
+        scope.launch {
+            for (request in requests) {
+                val reconnect = reconnectRequested.getAndSet(false)
+                if (mutable.value.error != "sign_in_required") synchronize(reconnect)
+            }
+        }
+        scope.launch { dao.observeSyncRevision().distinctUntilChanged().onEach { mutable.update { it.copy(localChanges = true) } }.debounce(500).collect { requestSync() } }
         scope.launch {
             native.startUpdates(object : mobile.UpdateListener {
-                override fun onChange() { scope.launch { synchronize() } }
+                override fun onChange() { requestSync() }
             })
             val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
             mutable.update { it.copy(offline = connectivity.activeNetwork == null) }
             connectivity.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) {
                     mutable.update { it.copy(offline = false, telemetry = it.telemetry.copy(checked = false, confirmed = false)) }
-                    scope.launch { synchronize() }
+                    requestSync(reconnect = true)
                 }
                 override fun onLost(network: android.net.Network) {
                     mutable.update { it.copy(offline = connectivity.activeNetwork == null, telemetry = it.telemetry.copy(checked = false, confirmed = false)) }
@@ -54,7 +72,10 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
         scope.launch {
             while (isActive) {
                 delay(SYNC_CHECK_INTERVAL_MS)
-                if (foreground && mutable.value.state.authenticated) synchronize(reconnect = false)
+                val status = mutable.value
+                if (foreground && status.state.authenticated) {
+                    requestSync(reconnect = !status.telemetry.confirmed || status.error != null)
+                }
             }
         }
     }
@@ -62,15 +83,22 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
     suspend fun connect(origin: String, code: String) = operation {
         tags.initialize()
         call("connect", protocolJson.encodeToString(SyncConnect(origin.trim(), code.trim())))
-        call("sync"); reconcile(); call("sync"); reconcile()
+        call("sync")
+        reconcile()
+        if (mutable.value.state.pending != 0) {
+            call("check")
+            reconcile()
+        }
     }
 
     suspend fun synchronize(reconnect: Boolean = true) = operation {
         val current = call("state")
         if (!current.authenticated) return@operation
         tags.initialize()
-        if (current.records.isEmpty()) call("sync")
-        reconcile(); call(if (reconnect) "sync" else "check"); reconcile()
+        if (current.records.isEmpty()) call(if (reconnect) "sync" else "check")
+        reconcile()
+        call(if (reconnect && current.records.isNotEmpty()) "sync" else "check")
+        reconcile()
     }
 
     suspend fun resolve(record: SyncRecord, field: String, value: String) = operation {
@@ -157,7 +185,7 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
 
     private suspend fun operation(block: suspend () -> Unit): Boolean = withContext(Dispatchers.IO) {
         work.withLock {
-            mutable.value = mutable.value.copy(busy = true)
+            mutable.update { it.copy(busy = true) }
             try {
                 block()
                 val local = dao.localSyncSnapshot()
@@ -167,8 +195,8 @@ class SyncRepository(private val context: Context, private val dao: TaskDao, pri
                 true
             }
             catch (error: CancellationException) { throw error }
-            catch (error: Exception) { mutable.value = mutable.value.copy(error = (error as? SyncFailure)?.code ?: "sync_failed"); false }
-            finally { mutable.value = mutable.value.copy(busy = false) }
+            catch (error: Exception) { mutable.update { it.copy(error = (error as? SyncFailure)?.code ?: "sync_failed") }; false }
+            finally { mutable.update { it.copy(busy = false) } }
         }
     }
 }

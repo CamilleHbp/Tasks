@@ -154,7 +154,7 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Path == "/api/login" {
-		g.login(w, r)
+		g.login(w, r, false)
 		return
 	}
 	if !g.authenticated(r) {
@@ -214,6 +214,10 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Error string `json:"error"`
 	}
 	decodeErr := json.Unmarshal([]byte(result), &response)
+	if decodeErr == nil && response.Error == "sign_in_required" {
+		fail(w, 401)
+		return
+	}
 	if method == "profile" && decodeErr == nil && response.Error == "handle_taken" {
 		send(w, http.StatusConflict, map[string]string{"error": "handleTaken"})
 		return
@@ -243,7 +247,7 @@ func (g *gateway) allowLoginAttempt() bool {
 	g.mu.Unlock()
 	return true
 }
-func (g *gateway) login(w http.ResponseWriter, r *http.Request) {
+func (g *gateway) login(w http.ResponseWriter, r *http.Request, routed bool) {
 	var input struct {
 		Code string `json:"code"`
 	}
@@ -252,67 +256,42 @@ func (g *gateway) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now()
-	if !g.allowLoginAttempt() {
+	if !routed && !g.allowLoginAttempt() {
 		fail(w, 429)
 		return
 	}
-	// Every browser login is checked by the existing owner authentication endpoint.
-	body, _ := json.Marshal(input)
-	request, err := http.NewRequestWithContext(r.Context(), "POST", g.upstream+"/api/v1/login", bytes.NewReader(body))
-	if err != nil {
+	// Connect always authenticates against the selected backend, even for an
+	// already paired engine. Never issue cookies from a cached authenticated view.
+	payload, _ := json.Marshal(map[string]string{"origin": g.upstream, "code": strings.TrimSpace(input.Code)})
+	g.call.Lock()
+	result := g.engine.Call("connect", string(payload))
+	g.call.Unlock()
+	var reply struct {
+		State struct{ Authenticated bool }
+		Error string
+	}
+	if json.Unmarshal([]byte(result), &reply) != nil {
 		fail(w, 503)
 		return
 	}
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("X-Sync-Namespace", "studio.camille.vervetwodo.task.v1")
-	client := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
-	response, err := client.Do(request)
-	if err != nil {
-		fail(w, 503)
-		return
-	}
-	defer response.Body.Close()
-	if response.StatusCode != 200 {
+	switch reply.Error {
+	case "invalid_code", "sign_in_required":
 		fail(w, 401)
 		return
-	}
-	// Revoke the temporary verification session. The gateway keeps its own engine session.
-	var verified struct {
-		Token string `json:"token"`
-	}
-	if json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(&verified) != nil || verified.Token == "" {
-		fail(w, 503)
+	case "rate_limited", "session_limit":
+		fail(w, 429)
 		return
-	}
-	defer func() {
-		req, _ := http.NewRequest("POST", g.upstream+"/api/v1/logout", strings.NewReader("{}"))
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("X-Sync-Namespace", "studio.camille.vervetwodo.task.v1")
-		req.Header.Set("Authorization", "Bearer "+verified.Token)
-		resp, err := client.Do(req)
-		if err == nil {
-			resp.Body.Close()
+	case "":
+		if !reply.State.Authenticated {
+			fail(w, 503)
+			return
 		}
-	}()
-	g.call.Lock()
-	var state struct {
-		State struct {
-			Authenticated bool `json:"authenticated"`
-		} `json:"state"`
-		Error string `json:"error"`
-	}
-	_ = json.Unmarshal([]byte(g.engine.Call("state", "{}")), &state)
-	{
-		p, _ := json.Marshal(map[string]string{"origin": g.upstream, "code": input.Code})
-		_ = json.Unmarshal([]byte(g.engine.Call("connect", string(p))), &state)
-	}
-	g.call.Unlock()
-	if state.Error != "" || !state.State.Authenticated {
+	default:
 		fail(w, 503)
 		return
 	}
 	raw := make([]byte, 32)
-	if _, err = rand.Read(raw); err != nil {
+	if _, err := rand.Read(raw); err != nil {
 		fail(w, 503)
 		return
 	}
@@ -332,7 +311,7 @@ func (g *gateway) login(w http.ResponseWriter, r *http.Request) {
 		delete(g.sessions, hash(prior.Value))
 	}
 	g.sessions[hash(token)] = now.Add(30 * 24 * time.Hour).Unix()
-	err = g.saveSessions()
+	err := g.saveSessions()
 	if err != nil {
 		delete(g.sessions, hash(token))
 	}
@@ -420,16 +399,19 @@ type workspaces struct {
 // whose public account the profile service returned.
 func (ws workspaces) loginWorkspace(r *http.Request, code string) (*gateway, int) {
 	code = strings.TrimSpace(code)
-	if g := ws.byCode[hash(code)]; len(ws.byAccount) == 0 && g != nil {
-		return g, 200
-	}
 	if !ws.primary.allowLoginAttempt() {
 		return nil, 429
 	}
 	if len(ws.byAccount) == 0 {
+		if g := ws.byCode[hash(code)]; g != nil {
+			return g, 200
+		}
 		return nil, 401
 	}
 	account, err := profileclient.Resolve(r.Context(), code)
+	if err == profileclient.ErrRateLimited {
+		return nil, 429
+	}
 	if err != nil {
 		return nil, 503
 	}
@@ -452,7 +434,8 @@ func (ws workspaces) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 405)
 			return
 		}
-		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") || (r.Header.Get("Origin") != "" && !g.allowedOrigin(r.Header.Get("Origin"))) || (publicLogin && !g.allowedOrigin(r.Header.Get("Origin"))) {
+		w.Header().Set("Cache-Control", "no-store")
+		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") || !g.allowedOrigin(r.Header.Get("Origin")) {
 			fail(w, 403)
 			return
 		}
@@ -470,7 +453,7 @@ func (ws workspaces) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		body, _ := json.Marshal(input)
 		r.Body = io.NopCloser(bytes.NewReader(body))
-		g.ServeHTTP(w, r)
+		g.login(w, r, true)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/") {

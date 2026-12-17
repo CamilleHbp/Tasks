@@ -1465,3 +1465,17 @@ pre.command {
 .recipient-chips {display:flex; flex-wrap:wrap; gap:.375rem}
 .recipient-chips button {border-radius:1.5rem}
 .tag-private-fields {display:grid;gap:.8rem;border:0;padding:0;margin:0;min-width:0}
+
+.sync-login {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.sync-login p { margin: 0 0 6px; line-height: 1.5; }
+.sync-login label { font-weight: 600; }
+.sync-credential { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.sync-credential input { min-width: 0; }
+.sync-login button, .sync-login input { min-height: 46px; }
+.sync-login summary { padding-block: 12px; cursor: pointer; }
+#sync-feedback { color: var(--danger); line-height: 1.45; }
+#sync-feedback:empty { display: none; }

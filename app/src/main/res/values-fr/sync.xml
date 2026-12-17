@@ -38,4 +38,13 @@
     <string name="sync_field_rollover">Reporter au lendemain</string>
     <string name="sync_invalid_code">Code d’accès refusé. Vérifiez le code et réessayez.</string>
     <string name="sync_other_workspace">Cet appareil contient déjà un autre espace privé.</string>
+    <string name="sync_shared_hint">Utilisez le même code d’accès que dans Courses. Vos tâches restent dans votre espace privé.</string>
+    <string name="sync_shared_invalid">Code refusé. Vérifiez votre code d’accès à Courses et réessayez.</string>
+    <string name="sync_show">Afficher</string>
+    <string name="sync_hide">Masquer</string>
+    <string name="sync_expired">Reconnectez-vous pour synchroniser. Vos modifications sont enregistrées ici.</string>
+    <string name="sync_signing_in">Connexion…</string>
+    <string name="sync_rate_limit">Trop de tentatives. Réessayez dans une minute.</string>
+    <string name="sync_bad_url">Saisissez l’adresse HTTPS du serveur sans chemin.</string>
+    <string name="sync_unavailable">Service de synchronisation inaccessible. Vérifiez votre connexion et réessayez.</string>
 </resources>

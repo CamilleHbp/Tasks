@@ -171,6 +171,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.mu.Unlock()
 			account, err := profileclient.Resolve(r.Context(), code)
 			s.mu.Lock()
+			if err == profileclient.ErrRateLimited {
+				problem(w, 429, "rate_limited")
+				return
+			}
 			if err != nil {
 				problem(w, 503, "profile_unavailable")
 				return

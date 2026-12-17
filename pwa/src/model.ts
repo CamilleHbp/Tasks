@@ -473,6 +473,7 @@ export function undo(d: Data) {
   delete d.undo;
 }
 export function project(d: Data, records: RecordValue[]) {
+  const previous = new Map(d.tasks.map(task => [task.id, task]));
   d.records = predict(records, d.outbox);
   const tasks: Task[] = [],
     tags: Tag[] = [];
@@ -488,7 +489,7 @@ export function project(d: Data, records: RecordValue[]) {
         });
       continue;
     }
-    const old = d.tasks.find((t) => t.id === r.id),
+    const old = previous.get(r.id),
       t = {
         ...newTask(),
         id: r.id,

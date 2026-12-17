@@ -174,3 +174,38 @@ func TestWorkspaceRoutingKeepsSessionsAndReplicasSeparate(t *testing.T) {
 		t.Fatal("old web address unavailable")
 	}
 }
+
+type loginEngine struct {
+	reply string
+	calls int
+}
+
+func (e *loginEngine) Call(method, payload string) string {
+	e.calls++
+	if method != "connect" {
+		return "{}"
+	}
+	return e.reply
+}
+
+func TestLoginRequiresFreshAuthentication(t *testing.T) {
+	for _, test := range []struct {
+		reply  string
+		status int
+	}{
+		{`{"state":{"authenticated":true},"error":"invalid_code"}`, 401},
+		{`{"state":{"authenticated":true},"error":"rate_limited"}`, 429},
+		{`{"state":{"authenticated":true},"error":"offline"}`, 503},
+		{`{"state":{"authenticated":true},"error":"identity_mismatch"}`, 503},
+		{`{"state":{}}`, 503}, {"broken", 503},
+		{`{"state":{"authenticated":true}}`, 200},
+	} {
+		g := setup(t)
+		engine := &loginEngine{reply: test.reply}
+		g.engine = engine
+		r := request(g, "POST", "/api/login", g.origin, "valid", `{"code":"synthetic"}`)
+		if engine.calls != 1 || r.Code != test.status || (r.Header().Get("Set-Cookie") != "") != (r.Code == 200) {
+			t.Fatalf("status %d for %s, calls %d", r.Code, test.reply, engine.calls)
+		}
+	}
+}

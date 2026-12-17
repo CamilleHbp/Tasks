@@ -367,6 +367,9 @@ export function SyncSettings({
   const [code, setCode] = useState(""),
     [busy, setBusy] = useState(false);
   const [connectionOpen,setConnectionOpen]=useState(false);
+  const hosted = /^https:\/\/tasks\.camille\.studio\/?$/i.test(address.trim());
+  const [reveal, setReveal] = useState(false);
+  const expired = status === "signIn";
   const issues = conflicts(data);
   return (
     <Modal
@@ -374,53 +377,62 @@ export function SyncSettings({
       onClose={onClose}
       footer={<button onClick={onClose}>{t("close")}</button>}
     >
-      {!data.connected && <p>{t("syncWebDescription")}</p>}
-      {data.connected && <SyncProfile key={data.syncOrigin} t={t} workspace={data.syncOrigin || ""}/>}
-      {data.connected && <p className="sync-state" role="status">{t(status)}</p>}
-      {data.connected && <button className="connection-toggle" aria-expanded={connectionOpen} onClick={()=>setConnectionOpen(v=>!v)}>{t("connectionOptions")}</button>}
-      {(!data.connected || connectionOpen) && (
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
+      {data.connected && !expired && <>
+        <SyncProfile key={data.syncOrigin} t={t} workspace={data.syncOrigin || ""} />
+        <p className="sync-state" role="status">{t(status)}</p>
+        <button className="connection-toggle" disabled={busy} aria-expanded={connectionOpen}
+          onClick={() => { setConnectionOpen(!connectionOpen); setCode(""); setReveal(false); setFeedback(""); }}>
+          {t("connectionOptions")}
+        </button>
+      </>}
+      {expired && <p role="status">{t("syncExpired")}</p>}
+      {(!data.connected || connectionOpen || expired) && (
+        <form className="sync-login" aria-busy={busy} onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy || !code.trim()) return;
           setBusy(true);
+          setReveal(false);
           setFeedback("");
           try {
-            await connect(code, address);
+            await connect(code.trim(), address);
             setCode("");
             setDraftAddress(undefined);
-            setFeedback("");
             setConnectionOpen(false);
-          } catch (e) {
-            setFeedback(e instanceof Error && e.message === "signIn" ? "syncInvalidCode" : e instanceof Error && ["unknownSyncServer","rateLimited","invalidSyncUrl"].includes(e.message) ? e.message : "syncError");
+          } catch (error) {
+            const reason = error instanceof Error ? error.message : "";
+            setFeedback(reason === "signIn" ? (hosted ? "syncSharedInvalid" : "syncInvalidCode")
+              : ["unknownSyncServer", "rateLimited", "invalidSyncUrl", "storageError"].includes(reason)
+                ? reason : "syncUnavailable");
           } finally {
             setBusy(false);
           }
-        }}
-      >
-        <Field label={t("syncCode")}>
-          <input
-            type="password"
-            autoComplete="off"
-            required
-            value={code}
-            disabled={busy} placeholder={data.connected && address === savedAddress ? "********" : ""}
-            onChange={(e) => { setCode(e.target.value); setFeedback(""); }}
-          />
-        </Field>
-        <button className="primary" disabled={busy||!code.trim()}>
-          {t("syncConnect")}
-        </button>
-        <details><summary>{t("syncUrl")}</summary>
-        <Field label={t("syncUrl")}>
-          <input type="url" required value={address} placeholder="https://"
-            autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            disabled={busy} onChange={e => { setDraftAddress(e.target.value); setCode(""); setFeedback(""); }} />
-        </Field>
-        </details>
-      </form>)}
-      <p role="status" aria-live="polite">{feedback && t(feedback)}</p>
-
-      {data.connected && (
+        }}>
+          <p id="sync-help">{t(hosted ? "syncSharedHint" : "syncWebDescription")}</p>
+          <label htmlFor="sync-code">{t("syncCode")}</label>
+          <div className="sync-credential">
+            <input id="sync-code" type={reveal ? "text" : "password"} autoComplete="off"
+              autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={code}
+              aria-describedby="sync-help sync-feedback" aria-invalid={feedback.endsWith("Invalid") || feedback === "syncInvalidCode"}
+              disabled={busy} placeholder={data.connected && address === savedAddress ? "********" : ""}
+              onChange={(e) => { setCode(e.target.value); setFeedback(""); }} />
+            <button type="button" disabled={busy || !code} aria-controls="sync-code"
+              onClick={() => setReveal(!reveal)}>{t(reveal ? "syncHide" : "syncShow")}</button>
+          </div>
+          <div id="sync-feedback" role="status">{feedback && t(feedback)}</div>
+          <button className="primary" disabled={busy || !code.trim()}>
+            {t(busy ? "syncSigningIn" : "syncConnect")}
+          </button>
+          <details>
+            <summary>{t("syncUrl")}</summary>
+            <Field label={t("syncUrl")}>
+              <input type="url" required value={address} placeholder="https://"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                disabled={busy} onChange={e => { setDraftAddress(e.target.value); setCode(""); setReveal(false); setFeedback(""); }} />
+            </Field>
+          </details>
+        </form>
+      )}
+      {data.connected && !expired && !connectionOpen && (
         <div className="settings-actions">
           <button disabled={busy} onClick={() => void sync()}>
             {t("syncNow")}
@@ -432,7 +444,7 @@ export function SyncSettings({
           </button>
         </div>
       )}
-      {data.connected && <p className="hint">{t("disconnectHint")}</p>}
+      {data.connected && !expired && !connectionOpen && <p className="hint">{t("disconnectHint")}</p>}
       {issues.length > 0 && (
         <>
           <h3>{t("syncAttentionTitle")}</h3>

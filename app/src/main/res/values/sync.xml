@@ -38,4 +38,13 @@
     <string name="sync_field_rollover">Roll over to tomorrow</string>
     <string name="sync_invalid_code">Access code rejected. Check the code and try again.</string>
     <string name="sync_other_workspace">This device already contains a different workspace.</string>
+    <string name="sync_shared_hint">Use the same access code as in Groceries. Your tasks stay in your private workspace.</string>
+    <string name="sync_shared_invalid">Access code rejected. Check your Groceries code and try again.</string>
+    <string name="sync_show">Show</string>
+    <string name="sync_hide">Hide</string>
+    <string name="sync_expired">Sign in again to resume syncing. Your edits are saved here.</string>
+    <string name="sync_signing_in">Signing in…</string>
+    <string name="sync_rate_limit">Too many attempts. Wait one minute and try again.</string>
+    <string name="sync_bad_url">Enter the HTTPS address of your sync server without a path.</string>
+    <string name="sync_unavailable">Couldn’t reach the sync service. Check your connection and try again.</string>
 </resources>

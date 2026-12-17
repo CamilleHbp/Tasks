@@ -13,7 +13,7 @@ function apiUrl(path: string, origin?: string) {
   return "/api/" + path + (origin ? "?" + new URLSearchParams({ workspace: origin }) : "");
 }
 export async function discoverSync(): Promise<{syncOrigin: string; publicOrigin?: string; primaryWorkspace?: string}> {
-  const response = await fetch("/.well-known/vervetwodo-sync", { cache: "no-store" });
+  const response = await fetch("/.well-known/vervetwodo-sync", { cache: "no-store", signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw Error("syncError");
   return response.json();
 }
@@ -50,8 +50,33 @@ function batch(ops: Operation[]) {
   }
   return result;
 }
+// An edit or push arriving during the final check needs another pass.
+let requested = false;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryDelay = 2000;
+function retryLater() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => void sync(), retryDelay);
+  retryDelay = Math.min(60000, retryDelay * 2);
+}
+
 export function sync(): Promise<void> {
-  if (!pending) pending = synchronize().finally(() => { pending = undefined });
+  if (pending) {
+    requested = true;
+    return pending;
+  }
+  clearTimeout(retryTimer);
+  pending = (async () => {
+    try {
+      do {
+        clearTimeout(retryTimer);
+        requested = false;
+        await synchronize();
+      } while (requested);
+    } finally {
+      pending = undefined;
+    }
+  })();
   return pending;
 }
 async function synchronize() {
@@ -68,25 +93,40 @@ async function synchronize() {
       let current = await read();
       if (!current.connected) return;
       const workspace = current.syncOrigin;
-      while (current.syncOrigin === workspace && current.outbox.length) {
+      while (current.connected && current.syncOrigin === workspace && current.outbox.length) {
         const ops = batch(current.outbox);
         const reply = await api("apply", { operations: ops }, workspace || "");
+        if (!Array.isArray(reply.state?.records)) throw Error("invalidResponse");
         await mutate((d) => {
-          if (d.syncOrigin !== workspace) return;
+          if (!d.connected || d.syncOrigin !== workspace) return;
           const ids = new Set(ops.map((o) => o.id));
           d.outbox = d.outbox.filter((o) => !ids.has(o.id));
-          project(d, reply.state.records || []);
+          project(d, reply.state.records);
         });
         current = await read();
       }
-      if (current.syncOrigin !== workspace) return;
+      if (!current.connected || current.syncOrigin !== workspace) return;
       const reply = await api("check", {}, workspace || "");
-      await mutate((d) => { if (d.syncOrigin === workspace) project(d, reply.state.records || []); });
-      listener(reply.telemetry?.confirmed ? "synced" : "pending");
+      if (!Array.isArray(reply.state?.records)) throw Error("invalidResponse");
+      const next = await mutate((d) => {
+        if (d.connected && d.syncOrigin === workspace) project(d, reply.state.records);
+      });
+      if (!next.connected || next.syncOrigin !== workspace) return;
+      if (next.outbox.length) requested = true;
+      const confirmed = reply.telemetry?.confirmed && !next.outbox.length;
+      listener(confirmed ? "synced" : "pending");
+      if (confirmed) retryDelay = 2000;
+      else if (!requested) retryLater();
     };
     if (navigator.locks) await navigator.locks.request("vervetwodo-sync", run);
     else await run();
   } catch (e) {
+    const current = await read();
+    if (!current.connected || current.syncOrigin !== d.syncOrigin) return;
+    if (navigator.onLine && (e instanceof TypeError || (e instanceof Error &&
+      ["TimeoutError", "AbortError"].includes(e.name)) || (e instanceof Error && e.message === "syncError"))) {
+      retryLater();
+    }
     listener(
       !navigator.onLine
         ? "offline"
@@ -107,7 +147,7 @@ export async function connect(code: string, address: string) {
   const discovery = await discoverSync();
   const primary = discovery.primaryWorkspace || discovery.syncOrigin;
   // Discovery resolves the hosted web URL to its native sync server.
-  const login = await api("login", { code }, origin);
+  const login = await api("login", { code: code.trim() }, origin);
   const workspace = login.syncOrigin || (origin === location.origin ? primary : origin);
   const previous = await read();
   if (previous.connected && (previous.syncOrigin || primary) !== workspace) {
@@ -137,7 +177,7 @@ export async function disconnect() {
 }
 function watch(origin?: string) {
   const url = new URL(apiUrl("events", origin), location.href).href;
-  if (stream?.url === url) return;
+  if (stream?.url === url && stream.readyState !== EventSource.CLOSED) return;
   stream?.close();
   stream = new EventSource(url);
   stream.onmessage = () => void sync();
@@ -161,6 +201,7 @@ export function startSync() {
   document.addEventListener("visibilitychange", visible);
   void sync();
   return () => {
+    clearTimeout(retryTimer);
     stream?.close();
     stream = undefined;
     unsubscribe();
