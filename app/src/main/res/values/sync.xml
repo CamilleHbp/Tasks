@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sync_title">Synchronization</string>
-    <string name="sync_description">Connect your devices with the same server and access code. Existing tasks are added to your private workspace.</string>
+    <string name="sync_description">Connect your devices with the same server and camille.studio code. Existing tasks are added to your private workspace.</string>
     <string name="sync_connected">Connected to your private workspace</string>
     <string name="sync_disconnected">Connect Android and desktop</string>
     <string name="sync_pending">Pending changes</string>
-    <string name="sync_error">Synchronization could not finish. Your local edits are saved. Check your connection or reconnect with your access code.</string>
+    <string name="sync_error">Synchronization could not finish. Your local edits are saved. Check your connection or reconnect with your camille.studio code.</string>
     <string name="sync_server">Server address</string>
-    <string name="sync_code">Access code</string>
+    <string name="sync_code">camille.studio code</string>
     <string name="sync_connect">Sign in</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_conflict">Choose a value to resolve the conflict</string>
@@ -36,10 +36,10 @@
     <string name="sync_import_success">Tasks and tags imported.</string>
     <string name="native_sync_status">Live private-network synchronization</string>
     <string name="sync_field_rollover">Roll over to tomorrow</string>
-    <string name="sync_invalid_code">Access code rejected. Check the code and try again.</string>
+    <string name="sync_invalid_code">camille.studio code rejected. Check the code and try again.</string>
     <string name="sync_other_workspace">This device already contains a different workspace.</string>
-    <string name="sync_shared_hint">Use the same access code as in Groceries. Your tasks stay in your private workspace.</string>
-    <string name="sync_shared_invalid">Access code rejected. Check your Groceries code and try again.</string>
+    <string name="sync_shared_hint">Use your camille.studio code on every device. Your tasks stay in your private workspace.</string>
+    <string name="sync_shared_invalid">Check your camille.studio code and try again.</string>
     <string name="sync_show">Show</string>
     <string name="sync_hide">Hide</string>
     <string name="sync_expired">Sign in again to resume syncing. Your edits are saved here.</string>

@@ -17,11 +17,11 @@
 "settings.lastSync" = "Last successful sync";
 "settings.syncNow" = "Sync now";
 "settings.disconnect" = "Disconnect";
-"settings.connectHint" = "For tasks.camille.studio, enter the same access code you use in Groceries.";
+"settings.connectHint" = "Use your camille.studio code to sync your tasks.";
 "settings.confirmDisconnect" = "Disconnect this Mac from the saved workspace?";
 "settings.success" = "Connected to your private workspace.";
 "settings.origin" = "Workspace address";
-"settings.code" = "Access code";
+"settings.code" = "camille.studio code";
 "settings.connect" = "Connect";
 "settings.preferences" = "Preferences";
 "settings.language" = "Language";
@@ -50,8 +50,8 @@
 "error.invalid_origin" = "Enter a valid https:// workspace address.";
 "error.https_required" = "The workspace address must use https://.";
 "error.sign_in_required" = "Sign in again to resume syncing.";
-"error.invalid_identity" = "The access code was not accepted. Check it and try again.";
-"error.invalid_code" = "The access code was not accepted. Check it and try again.";
+"error.invalid_identity" = "The camille.studio code was not accepted. Check it and try again.";
+"error.invalid_code" = "The camille.studio code was not accepted. Check it and try again.";
 "error.not_found" = "No Tasks workspace was found at this address. Enter the address you use for Tasks on the web.";
 "error.offline" = "You appear to be offline. Connect to the internet and try again.";
 "error.invalid_workspace" = "This workspace could not be opened.";

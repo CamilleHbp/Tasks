@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sync_title">Synchronisation</string>
-    <string name="sync_description">Connectez vos appareils avec le même serveur et code d’accès. Les tâches existantes sont ajoutées à votre espace privé.</string>
+    <string name="sync_description">Connectez vos appareils avec le même serveur et code camille.studio. Les tâches existantes sont ajoutées à votre espace privé.</string>
     <string name="sync_connected">Connecté à votre espace privé</string>
     <string name="sync_disconnected">Connecter Android et le bureau</string>
     <string name="sync_pending">Modifications en attente</string>
-    <string name="sync_error">La synchronisation n’a pas abouti. Vos modifications locales sont enregistrées. Vérifiez la connexion ou reconnectez-vous avec votre code d’accès.</string>
+    <string name="sync_error">La synchronisation n’a pas abouti. Vos modifications locales sont enregistrées. Vérifiez la connexion ou reconnectez-vous avec votre code camille.studio.</string>
     <string name="sync_server">Adresse du serveur</string>
-    <string name="sync_code">Code d’accès</string>
+    <string name="sync_code">Code camille.studio</string>
     <string name="sync_connect">Se connecter</string>
     <string name="sync_now">Synchroniser</string>
     <string name="sync_conflict">Choisissez une valeur pour résoudre le conflit</string>
@@ -36,10 +36,10 @@
     <string name="sync_import_success">Tâches et étiquettes importées.</string>
     <string name="native_sync_status">Synchronisation en direct sur le réseau privé</string>
     <string name="sync_field_rollover">Reporter au lendemain</string>
-    <string name="sync_invalid_code">Code d’accès refusé. Vérifiez le code et réessayez.</string>
+    <string name="sync_invalid_code">Code camille.studio refusé. Vérifiez le code et réessayez.</string>
     <string name="sync_other_workspace">Cet appareil contient déjà un autre espace privé.</string>
-    <string name="sync_shared_hint">Utilisez le même code d’accès que dans Courses. Vos tâches restent dans votre espace privé.</string>
-    <string name="sync_shared_invalid">Code refusé. Vérifiez votre code d’accès à Courses et réessayez.</string>
+    <string name="sync_shared_hint">Utilisez votre code camille.studio sur chaque appareil. Vos tâches restent dans votre espace privé.</string>
+    <string name="sync_shared_invalid">Code refusé. Vérifiez votre code camille.studio et réessayez.</string>
     <string name="sync_show">Afficher</string>
     <string name="sync_hide">Masquer</string>
     <string name="sync_expired">Reconnectez-vous pour synchroniser. Vos modifications sont enregistrées ici.</string>

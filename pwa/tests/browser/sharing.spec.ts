@@ -52,7 +52,7 @@ test("invitation link previews the inviter and tag before accepting", async ({
     .getByRole("button", { name: "Settings" })
     .click();
   await page
-    .getByLabel("Access code", { exact: true })
+    .getByLabel("camille.studio code", { exact: true })
     .fill("sample-account-access");
   await page.locator("form button.primary").click();
   const dialog = page.getByRole("dialog", { name: "Invitations" });
@@ -90,7 +90,7 @@ test("join a live workspace invitation and edit its shared task", async ({
     .getByLabel("Sync URL", { exact: true })
     .fill("https://tasks.example");
   await page
-    .getByLabel("Access code", { exact: true })
+    .getByLabel("camille.studio code", { exact: true })
     .fill(process.env.TASKS_FIXTURE_ACCESS!);
   await page.locator("form button.primary").click();
   const invitation = page.getByRole("dialog", { name: "Invitations" });

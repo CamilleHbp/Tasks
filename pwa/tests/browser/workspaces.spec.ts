@@ -19,10 +19,10 @@ test("a public sync address stays in the form after discovery, sign-in, and relo
   await expect(field).toHaveValue(alias);
   await page.locator("summary").filter({hasText:"Sync URL"}).click();
   await field.fill(alias + "/");
-  await page.getByLabel("Access code",{exact:true}).fill("test-only-code");
+  await page.getByLabel("camille.studio code",{exact:true}).fill("test-only-code");
   await page.locator("form button.primary").click();
   await page.getByRole("button",{name:"Connection settings"}).click();
-  await expect(page.getByLabel("Access code",{exact:true})).toHaveValue("");
+  await expect(page.getByLabel("camille.studio code",{exact:true})).toHaveValue("");
   await expect(field).toHaveValue(alias + "/");
   await page.reload();
   await page.locator(".sync-pill").click();
@@ -52,7 +52,7 @@ test("changing sync URL keeps pending edits and saved tasks with their original 
     if(await options.isVisible()) await options.click();
     await page.locator("summary").filter({hasText:"Sync URL"}).click();
     await field.fill(url);
-    await page.getByLabel("Access code",{exact:true}).fill("test-only-code");
+    await page.getByLabel("camille.studio code",{exact:true}).fill("test-only-code");
     await page.locator("form button.primary").click();
     await expect(page.getByRole("button",{name:"Connection settings"})).toHaveAttribute("aria-expanded","false");
   };
@@ -87,11 +87,11 @@ test("sign-in feedback distinguishes a rejected code and masks saved access", as
   });
   await page.goto("/");
   await page.locator(".sync-pill").click();
-  const code = page.getByLabel("Access code",{exact:true});
+  const code = page.getByLabel("camille.studio code",{exact:true});
   const submit = page.locator("form button.primary");
   await code.fill("sample-wrong");
   await submit.click();
-  await expect(page.getByRole("status").filter({hasText:"Access code rejected"})).toBeVisible();
+  await expect(page.getByRole("status").filter({hasText:"Check your camille.studio code"})).toBeVisible();
   await code.fill("sample-valid");
   await submit.click();
   await expect(page.getByRole("status").filter({hasText:"Up to date"})).toBeVisible();
@@ -132,7 +132,7 @@ test("a check in flight cannot swallow a new edit or clear it on a malformed rep
   });
   await page.goto("/");
   await page.locator(".sync-pill").click();
-  await page.getByLabel("Access code",{exact:true}).fill(" sample ");
+  await page.getByLabel("camille.studio code",{exact:true}).fill(" sample ");
   await page.locator("form button.primary").click();
   await checking;
   await page.getByRole("button",{name:"Close",exact:true}).last().click();

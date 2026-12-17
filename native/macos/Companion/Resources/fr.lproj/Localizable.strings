@@ -17,11 +17,11 @@
 "settings.lastSync" = "Dernière synchronisation réussie";
 "settings.syncNow" = "Synchroniser maintenant";
 "settings.disconnect" = "Se déconnecter";
-"settings.connectHint" = "Pour tasks.camille.studio, utilisez le même code d’accès que dans Courses.";
+"settings.connectHint" = "Utilisez votre code camille.studio pour synchroniser vos tâches.";
 "settings.confirmDisconnect" = "Déconnecter ce Mac de l’espace de travail enregistré ?";
 "settings.success" = "Connecté à votre espace privé.";
 "settings.origin" = "Adresse de l’espace de travail";
-"settings.code" = "Code d’accès";
+"settings.code" = "Code camille.studio";
 "settings.connect" = "Se connecter";
 "settings.preferences" = "Préférences";
 "settings.language" = "Langue";
@@ -50,8 +50,8 @@
 "error.invalid_origin" = "Saisissez une adresse d’espace de travail https:// valide.";
 "error.https_required" = "L’adresse de l’espace de travail doit utiliser https://.";
 "error.sign_in_required" = "Reconnectez-vous pour reprendre la synchronisation.";
-"error.invalid_identity" = "Le code d’accès n’a pas été accepté. Vérifiez-le et réessayez.";
-"error.invalid_code" = "Le code d’accès n’a pas été accepté. Vérifiez-le et réessayez.";
+"error.invalid_identity" = "Le code camille.studio n’a pas été accepté. Vérifiez-le et réessayez.";
+"error.invalid_code" = "Le code camille.studio n’a pas été accepté. Vérifiez-le et réessayez.";
 "error.not_found" = "Aucun espace Tâches n’a été trouvé à cette adresse. Saisissez l’adresse que vous utilisez pour Tâches sur le Web.";
 "error.offline" = "Vous semblez hors ligne. Connectez-vous à Internet et réessayez.";
 "error.invalid_workspace" = "Cet espace de travail n’a pas pu être ouvert.";
