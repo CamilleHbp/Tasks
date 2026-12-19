@@ -15,6 +15,7 @@ fun normalizeLocalTask(task: TaskEntity, previous: TaskEntity?): TaskEntity {
         else -> Instant.ofEpochMilli(task.dueDateMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
     }
     return task.copy(syncId = previous?.syncId ?: task.syncId,
+        rolledTo = task.rolledTo.takeIf { it == date }.orEmpty(),
         calendarDate = date, timeZone = task.timeZone.ifEmpty { previous?.timeZone.orEmpty() }.ifEmpty { ZoneId.systemDefault().id },
         syncParent = task.syncParent.ifEmpty { previous?.syncParent.orEmpty() })
 }
@@ -63,6 +64,7 @@ fun WidgetSnapshot.toAndroid(previous: LocalSyncSnapshot): Pair<List<TaskEntity>
             dueTimeMinutes = task.dueTime.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it).let { time -> time.hour * 60 + time.minute } },
             subtasks = task.checklist.map { Subtask(it.title, it.completed, it.id) },
             recurrence = task.recurrence?.let { rule -> TaskRecurrence(RepeatFrequency.entries.first { it.name.equals(rule.frequency, true) }, rule.interval, rule.anchor).encode() },
+            rolledTo = previous.tasks.firstOrNull { it.syncId == task.id && it.rolledTo == task.dueDate }?.rolledTo.orEmpty(),
             rollover = task.rollover ?: previous.tasks.firstOrNull { it.syncId == task.id }?.rollover ?: false,
             recurrenceParentId = ids[task.parentId], syncId = task.id, calendarDate = task.dueDate,
             timeZone = task.timeZone, syncParent = task.parentId, syncDeleted = task.deleted, syncRetracted = task.retracted)

@@ -1,0 +1,4 @@
+<resources>
+    <string name="rolled_last">Show rolled-over tasks last</string>
+    <string name="rolled_last_hint">List tasks scheduled for today above those carried over from earlier days.</string>
+</resources>

@@ -25,6 +25,7 @@ export type Task = {
   deleted: boolean;
   retracted: boolean;
   parentId: string;
+  rolledTo?: string;
   rollover: boolean | null;
 };
 export type Tag = { id: string; name: string; color: string; icon: string };
@@ -50,6 +51,7 @@ export type Operation = {
 export type Preferences = {
   language: string;
   theme: string;
+  rolledLast?: boolean;
   rolloverDefault: boolean;
   reminders: boolean;
   push?: boolean;
@@ -97,6 +99,7 @@ export const initial = (): Data => ({
   preferences: {
     language: "system",
     theme: "system",
+    rolledLast: true,
     rolloverDefault: false,
     reminders: false,
     reminderTime: "09:00",
@@ -420,6 +423,7 @@ export function commit(
     const old = d.tasks.find((o) => o.id === t.id);
     return {
       ...t,
+      rolledTo: t.rolledTo === t.dueDate ? t.rolledTo : undefined,
       title: t.title.trim(),
       createdAt:
         old?.createdAt ||
@@ -501,6 +505,7 @@ export function project(d: Data, records: RecordValue[]) {
         details: v("details"),
         completed: v("completed") === "true",
         priority: Number(v("priority")) || 0,
+        rolledTo: old?.rolledTo === v("dueDate") ? old.rolledTo : undefined,
         dueDate: v("dueDate"),
         dueTime: v("dueDate") ? v("dueTime") : "",
         timeZone: v("timeZone"),
@@ -690,7 +695,13 @@ export function groupKey(t: Task, day = today()) {
       ? "nextWeek"
       : "later";
 }
+export function orderToday(tasks: Task[], day: string, rolledLast = true) {
+  if (!rolledLast) return tasks;
+  return [...tasks].sort((a, b) => Number(a.rolledTo === day) - Number(b.rolledTo === day));
+}
+
 export function rollover(d: Data) {
+  const day = today();
   const changed = d.tasks
     .filter(
       (t) =>
@@ -698,8 +709,8 @@ export function rollover(d: Data) {
         !t.completed &&
         !t.deleted &&
         t.dueDate &&
-        t.dueDate < today(),
+        t.dueDate < day,
     )
-    .map((t) => ({ ...t, dueDate: today() }));
+    .map((t) => ({ ...t, dueDate: day, rolledTo: day }));
   if (changed.length) commit(d, changed, d.tags, false);
 }

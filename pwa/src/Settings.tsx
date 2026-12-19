@@ -112,6 +112,20 @@ export function Settings({
         />
       </label>
       <p className="hint">{t("rolloverDefaultHint")}</p>
+      <label className="schedule-toggle rollover-setting">
+        <IconLabel name="rollover" off={prefs.rolledLast === false}>{t("rolledLast")}</IconLabel>
+        <input
+          type="checkbox"
+          checked={prefs.rolledLast !== false}
+          onChange={(e) => {
+            const checked = e.target.checked;
+            action((d) => {
+              d.preferences.rolledLast = checked;
+            });
+          }}
+        />
+      </label>
+      <p className="hint">{t("rolledLastHint")}</p>
       <h3>{t("taskReminders")}</h3>
       <p className="hint">{t("webRemindersHint")}</p>
       <label className="toggle">

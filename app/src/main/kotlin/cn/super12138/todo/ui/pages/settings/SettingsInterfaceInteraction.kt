@@ -123,6 +123,12 @@ fun SettingsInterface(
                     checked = rolloverDefault, onCheckedChange = viewModel::setRolloverDefault)
             }
             item {
+                SwitchSettingsItem(leadingIconRes = R.drawable.ic_rollover,
+                    title = stringResource(R.string.rolled_last),
+                    description = stringResource(R.string.rolled_last_hint),
+                    checked = scheduling.rolledLast, onCheckedChange = viewModel::setRolledLast)
+            }
+            item {
                 SettingsCategory(stringResource(R.string.pref_category_global))
                 SwitchSettingsItem(
                     checked = uiState.secureMode,

@@ -84,7 +84,8 @@ fun taskGroups(
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
     firstDayOfWeek: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
-    query: String = ""
+    query: String = "",
+    rolledLast: Boolean = true
 ): List<TaskGroup> {
     val config = configuration.normalized()
     val filtered = tasks.distinctBy { it.id }.filter { task ->
@@ -113,7 +114,9 @@ fun taskGroups(
     val dailyEnd = today.plusDays(config.individualDays.toLong())
     val groups = linkedMapOf<String, TaskGroup>()
     fun add(key: String, kind: TaskGroupKind, date: LocalDate? = null, end: LocalDate? = null, predicate: (TaskEntity) -> Boolean) {
-        val matching = filtered.filter(predicate)
+        val matches = filtered.filter(predicate)
+        val matching = if (rolledLast && kind == TaskGroupKind.Day && date == today)
+            matches.sortedBy { it.rolledTo == today.toString() } else matches
         if (matching.isNotEmpty() || (kind == TaskGroupKind.Day && (date == today || config.showEmptyDays))) {
             groups[key] = TaskGroup(key, kind, matching, date, end)
         }

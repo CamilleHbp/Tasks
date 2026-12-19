@@ -12,6 +12,7 @@ import {
   groupKey,
   today,
   conflicts,
+  orderToday,
   rollover,
 } from "./model";
 import { mutate, read, subscribe } from "./storage";
@@ -412,6 +413,12 @@ export default function App() {
               ],
           )
           .filter(([key, items]) => items.length || key === "today");
+  const day = today();
+  for (const group of groups) {
+    if (group[0] === "today" || group[0] === day) {
+      group[1] = orderToday(group[1], day, prefs.rolledLast);
+    }
+  }
   const title =
     tagFilter !== null
       ? data.tags.find((t) => t.id === tagFilter)?.name || t("untagged")
@@ -782,9 +789,11 @@ export default function App() {
                         {t(key === "today" ? "todayEmpty" : "noResults")}
                       </p>
                     ) : (
-                      items.map((item) => (
+                      items.map((item, index) => (
                         <article
-                          className={`task-row ${item.completed ? "completed" : ""} ${selected.includes(item.id) ? "selected" : ""}`}
+                          className={`task-row ${prefs.rolledLast !== false && (key === "today" || key === day) &&
+                            index > 0 && item.rolledTo === day && items[index - 1].rolledTo !== day
+                            ? "rollover-boundary" : ""} ${item.completed ? "completed" : ""} ${selected.includes(item.id) ? "selected" : ""}`}
                           key={item.id}
                         >
                           {selecting ? (

@@ -13,5 +13,5 @@ fun TaskEntity.rolledForward(today: LocalDate, zone: ZoneId = ZoneId.systemDefau
         ?: Instant.ofEpochMilli(due).atZone(zone).toLocalDate()
     if (!date.isBefore(today)) return this
     val timestamp = today.atStartOfDay(zone).toInstant().toEpochMilli()
-    return copy(dueDateMillis = dueTimestamp(timestamp, dueTimeMinutes, zone), calendarDate = today.toString())
+    return copy(dueDateMillis = dueTimestamp(timestamp, dueTimeMinutes, zone), calendarDate = today.toString(), rolledTo = today.toString())
 }

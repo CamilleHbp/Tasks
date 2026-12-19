@@ -56,6 +56,8 @@ class TodayTaskWidget : GlanceAppWidget(), KoinComponent {
         val colors = get<TagRepository>().colors
         val initialColors = colors.first()
         val appearanceFlow = get<cn.super12138.todo.logic.SettingsRepository>().appearanceFlow
+        val schedulingFlow = get<cn.super12138.todo.logic.SettingsRepository>().schedulingPreferencesFlow
+        val initialScheduling = schedulingFlow.first()
         val initialAppearance = appearanceFlow.first()
         provideContent {
             LocalizedWidgetContent {
@@ -63,10 +65,13 @@ class TodayTaskWidget : GlanceAppWidget(), KoinComponent {
                 val tagColors by colors.collectAsState(initialColors)
                 val scope = rememberCoroutineScope()
                 val allTask by tasks.collectAsState(initialTasks)
-                val todayTask = remember(allTask) {
+                val scheduling by schedulingFlow.collectAsState(initialScheduling)
+                val todayTask = remember(allTask, scheduling.rolledLast) {
+                    val today = java.time.LocalDate.now().toString()
                     allTask
                         .filter { isDueOn(it.dueDateMillis) }
                         .sort(SortingMethod.Priority)
+                        .sortedBy { scheduling.rolledLast && it.rolledTo == today }
                 }
 
                 VerveDoWidgetTheme(appearance) {

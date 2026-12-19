@@ -3,6 +3,7 @@ import cn.super12138.todo.logic.database.TaskEntity
 import cn.super12138.todo.logic.database.Subtask
 import org.junit.Assert.*
 import org.junit.Test
+import cn.super12138.todo.logic.model.*
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -19,6 +20,16 @@ class TaskRolloverTest {
         assertEquals(task.subtasks, result.subtasks)
         assertEquals(result, result.rolledForward(today, zone))
     }
+    @Test fun actualRolloverComesAfterScheduledTasksUnlessDisabled() {
+        val moved = task.rolledForward(today, zone).copy(id = 1, priority = 4f)
+        val planned = task.copy(id = 2, dueDateMillis = moved.dueDateMillis)
+        val config = TaskViewConfig(sort = TaskGroupSort.Priority)
+        fun order(enabled: Boolean) = taskGroups(listOf(moved, planned), config, today, zone,
+            rolledLast = enabled).first { it.date == today }.tasks
+        assertEquals(listOf(planned, moved), order(true))
+        assertEquals(listOf(moved, planned), order(false))
+    }
+
     @Test fun ignoresCompletedDisabledDeletedUndatedAndFutureTasks() {
         listOf(task.copy(isCompleted = true), task.copy(rollover = false),
             task.copy(syncDeleted = true), task.copy(dueDateMillis = null),

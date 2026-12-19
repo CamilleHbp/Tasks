@@ -22,6 +22,7 @@ class SettingsInterfaceInteractionViewModel(
     fun setFirstDayOfWeek(value: Int) { viewModelScope.launch { settingsRepository.setFirstDayOfWeek(value) } }
     val rolloverDefault = settingsRepository.rolloverDefaultFlow.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    fun setRolledLast(value: Boolean) { viewModelScope.launch { settingsRepository.setRolledLast(value) } }
     fun setRolloverDefault(value: Boolean) { viewModelScope.launch { settingsRepository.setRolloverDefault(value) } }
     val defaultDueTime = settingsRepository.defaultDueTimeFlow.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), cn.super12138.todo.logic.DEFAULT_DUE_TIME_MINUTES)

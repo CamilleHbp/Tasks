@@ -20,6 +20,7 @@ data class TaskEntity(
     @ColumnInfo(name = "tags", defaultValue = "'[]'") val tags: List<String> = emptyList(),
     @ColumnInfo(name = "due_time") val dueTimeMinutes: Int? = null,
     @ColumnInfo(name = "subtasks", defaultValue = "'[]'") val subtasks: List<Subtask> = emptyList(),
+    @ColumnInfo(name = "rolled_to", defaultValue = "''") val rolledTo: String = "",
     @ColumnInfo(name = "rollover", defaultValue = "0") val rollover: Boolean = false,
     @ColumnInfo(name = "recurrence") val recurrence: String? = null,
     @ColumnInfo(name = "recurrence_parent_id") val recurrenceParentId: Int? = null,

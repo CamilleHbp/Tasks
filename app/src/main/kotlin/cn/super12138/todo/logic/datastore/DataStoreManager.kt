@@ -79,7 +79,8 @@ class DataStoreManager(val dataStore: DataStore<Preferences>) {
     private val FIRST_DAY_OF_WEEK = intPreferencesKey("first_day_of_week")
     val schedulingPreferencesFlow = dataStore.data.map {
         cn.super12138.todo.logic.SchedulingPreferences(it[TIME_PICKER_DIAL] ?: true,
-            it[DATE_PICKER_CALENDAR] ?: true, (it[FIRST_DAY_OF_WEEK] ?: 0).takeIf { day -> day in 0..7 } ?: 0)
+            it[DATE_PICKER_CALENDAR] ?: true, (it[FIRST_DAY_OF_WEEK] ?: 0).takeIf { day -> day in 0..7 } ?: 0,
+            rolledLast = it[rolledLastKey] ?: true)
     }
     suspend fun setTimePickerDial(value: Boolean) { dataStore.edit { it[TIME_PICKER_DIAL] = value } }
     suspend fun setDatePickerCalendar(value: Boolean) { dataStore.edit { it[DATE_PICKER_CALENDAR] = value } }
@@ -149,6 +150,8 @@ class DataStoreManager(val dataStore: DataStore<Preferences>) {
             )
         }
     }
+    private val rolledLastKey = androidx.datastore.preferences.core.booleanPreferencesKey("rolled_last")
+    suspend fun setRolledLast(value: Boolean) { dataStore.edit { it[rolledLastKey] = value } }
     private val rolloverDefaultKey = androidx.datastore.preferences.core.booleanPreferencesKey("rollover_default")
     val rolloverDefaultFlow = dataStore.data.map { it[rolloverDefaultKey] ?: false }
     suspend fun setRolloverDefault(value: Boolean) { dataStore.edit { it[rolloverDefaultKey] = value } }

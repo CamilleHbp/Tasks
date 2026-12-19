@@ -45,7 +45,7 @@ fun TaskEntity.nextOccurrence(zone: ZoneId = ZoneId.systemDefault()): TaskEntity
     val next = rule.nextDate(current)
     return copy(id = 0, isCompleted = false, createdAtMillis = null,
         syncId = java.util.UUID.nameUUIDFromBytes("$syncId:$next".toByteArray(Charsets.UTF_8)).toString(),
-        calendarDate = next.toString(), syncParent = syncId, syncDeleted = false, syncRetracted = false,
+        rolledTo = "", calendarDate = next.toString(), syncParent = syncId, syncDeleted = false, syncRetracted = false,
         dueDateMillis = next.atTime(java.time.LocalTime.ofSecondOfDay((dueTimeMinutes ?: 0) * 60L)).atZone(zone).toInstant().toEpochMilli(),
         subtasks = subtasks.map { it.copy(isCompleted = false) }, recurrenceParentId = id)
 }

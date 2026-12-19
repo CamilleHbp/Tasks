@@ -88,7 +88,7 @@ class UpcomingTaskWidget : GlanceAppWidget(), KoinComponent {
                 val undoTitle = preferences[UpcomingWidgetPreferences.undoTitleKey]
                     ?.takeIf { allTasks.any { task -> task.id == undoId && task.isCompleted } }
                 VerveDoWidgetTheme(appearance) {
-                    GroupedWidgetContent(taskGroups(allTasks, config, today, firstDayOfWeek = firstDayOfWeek), config, today, tagColors,
+                    GroupedWidgetContent(taskGroups(allTasks, config, today, firstDayOfWeek = firstDayOfWeek, rolledLast = scheduling.rolledLast), config, today, tagColors,
                         widgetId, undoTitle)
                 }
             }

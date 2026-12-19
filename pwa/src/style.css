@@ -417,6 +417,12 @@ kbd {
   min-height: 64px;
   border-bottom: 1px solid var(--line);
 }
+.task-row:has(+ .rollover-boundary) {
+  padding-block-end: 15px;
+}
+.task-row.rollover-boundary {
+  margin-block-start: 8px;
+}
 .task-row:last-child {
   border-bottom: 0;
 }

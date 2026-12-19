@@ -1,0 +1,4 @@
+<resources>
+    <string name="rolled_last">Afficher les tâches reportées en dernier</string>
+    <string name="rolled_last_hint">Placer les tâches prévues pour aujourd’hui avant celles reportées des jours précédents.</string>
+</resources>

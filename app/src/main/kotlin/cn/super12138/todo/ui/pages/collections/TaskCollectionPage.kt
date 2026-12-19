@@ -16,7 +16,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -91,7 +91,7 @@ fun TaskCollectionPage(
 
     val localeConfiguration = LocalConfiguration.current
     val groups = remember(state, config, query, localeConfiguration, scheduling) {
-        if (state.loaded) taskGroups(state.tasks, config, state.today, query = query, firstDayOfWeek = scheduling.weekStart(localeConfiguration.locales[0])) else emptyList()
+        if (state.loaded) taskGroups(state.tasks, config, state.today, query = query, rolledLast = scheduling.rolledLast, firstDayOfWeek = scheduling.weekStart(localeConfiguration.locales[0])) else emptyList()
     }
     val orderedTags = tags + ""
     val tagIndex = orderedTags.indexOf(tagScope)
@@ -360,7 +360,11 @@ fun TaskCollectionPage(
                                                 modifier = Modifier.fillMaxWidth().background(groupColor(group, state.colors).copy(alpha = 0.04f))
                                                     .padding(start = 20.dp, top = 16.dp, bottom = 16.dp))
                                         }
-                                        items(group.tasks, key = { group.key + ":" + it.id }) { task ->
+                                        itemsIndexed(group.tasks, key = { _, task -> group.key + ":" + task.id }) { index, task ->
+                                            if (scheduling.rolledLast && group.key == "day:${state.today}" && index > 0 &&
+                                                task.rolledTo == state.today.toString() && group.tasks[index - 1].rolledTo != task.rolledTo) {
+                                                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                                            }
                                             CollectionTaskRow(task, group, state.today, state.colors, selecting, task.id in selected,
                                                 onClick = { if (selecting) select(task) else toDetail(task) },
                                                 onLongClick = { if (selecting) select(task) else toEdit(task) },

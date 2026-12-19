@@ -14,6 +14,8 @@ import {
   project,
   conflicts,
   resolve,
+  orderToday,
+  today,
   rollover,
   validateTask,
   csv,
@@ -158,6 +160,19 @@ test("backup imports create fresh identities and merge tag names", () => {
     ),
   );
 });
+test("only actual rollovers move last and rescheduling clears the marker", () => {
+  const d = initial();
+  const day = today();
+  const planned = { ...task(), rollover: true, dueDate: day };
+  commit(d, [{ ...task(), dueDate: "2000-01-01", rollover: true }, planned]);
+  rollover(d);
+  const moved = d.tasks.find(t => t.id !== planned.id)!;
+  assert.deepEqual(orderToday([moved, planned], day), [planned, moved]);
+  assert.deepEqual(orderToday([moved, planned], day, false), [moved, planned]);
+  commit(d, [{ ...moved, dueDate: "" }]);
+  assert.equal(d.tasks.find(t => t.id === moved.id)?.rolledTo, undefined);
+});
+
 test("rollover preserves time and excludes completed tasks", () => {
   const d = initial(),
     t = {

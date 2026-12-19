@@ -35,6 +35,7 @@ class SettingsRepository(private val dataStoreManager: DataStoreManager, private
     suspend fun setTimePickerDial(value: Boolean) = dataStoreManager.setTimePickerDial(value)
     suspend fun setDatePickerCalendar(value: Boolean) = dataStoreManager.setDatePickerCalendar(value)
     suspend fun setFirstDayOfWeek(value: Int) = dataStoreManager.setFirstDayOfWeek(value)
+    suspend fun setRolledLast(value: Boolean) = dataStoreManager.setRolledLast(value)
     val rolloverDefaultFlow = dataStoreManager.rolloverDefaultFlow
     suspend fun setRolloverDefault(value: Boolean) = dataStoreManager.setRolloverDefault(value)
     val defaultDueTimeFlow = dataStoreManager.defaultDueTimeFlow

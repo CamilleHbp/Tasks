@@ -203,6 +203,8 @@
   "rollover": "Reporter au lendemain",
   "rolloverOn": "Activé",
   "rolloverOff": "Désactivé",
+  "rolledLast": "Afficher les tâches reportées en dernier",
+  "rolledLastHint": "Placer les tâches prévues pour aujourd’hui avant celles reportées des jours précédents.",
   "rolloverDefault": "Reporter les tâches non terminées au lendemain par défaut",
   "rolloverDefaultHint": "Appliquer aux nouvelles tâches. Vous pouvez modifier ce choix pour chaque tâche. Les tâches en retard sont reportées à aujourd’hui quand l’application fonctionne.",
   "syncField_rollover": "Reporter au lendemain",
