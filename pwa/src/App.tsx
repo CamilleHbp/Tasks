@@ -1,3 +1,4 @@
+import { applyAccent } from "./accents";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Data,
@@ -160,10 +161,10 @@ export default function App() {
       data?.preferences.language || "system",
     );
     document.title = translator(document.documentElement.lang)("appName");
-    document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!.href = document.documentElement.lang === "fr" ? "/manifest-fr.webmanifest" : "/manifest.webmanifest";
+    applyAccent(data?.preferences.accent || "default", document.documentElement.lang);
     document.documentElement.dataset.theme =
       data?.preferences.theme || "system";
-  }, [data?.preferences.language, data?.preferences.theme]);
+  }, [data?.preferences.language, data?.preferences.theme, data?.preferences.accent]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey) {
@@ -339,7 +340,10 @@ export default function App() {
     issues = conflicts(data),
     favorites = prefs.favorites,
     c = prefs.collection;
-  let filtered = live.filter(
+  const agendaHiddenTagIds = new Set(prefs.agendaHiddenTagIds);
+  const agendaTasks = live.filter((item) => !item.tags.some((id) => agendaHiddenTagIds.has(id)));
+  const viewTasks = view === "agenda" && tagFilter === null ? agendaTasks : live;
+  let filtered = viewTasks.filter(
     (task) =>
       (status === "all" || task.completed === (status === "completed")) &&
       (tagFilter === null ||
@@ -444,7 +448,7 @@ export default function App() {
       <span aria-hidden="true">{symbol}</span>
       {t(key)}
       {key === "agenda" && (
-        <span className="count">{live.filter((t) => !t.completed).length}</span>
+        <span className="count">{agendaTasks.filter((t) => !t.completed).length}</span>
       )}
     </button>
   );
@@ -1009,19 +1013,23 @@ export default function App() {
       {tag !== undefined && (
         <TagModal workspace={workspace} connected={connected}
           tag={tag || undefined}
+          hiddenFromAgenda={tag ? agendaHiddenTagIds.has(tag.id) : false}
           t={t}
           onClose={() => setTag(undefined)}
-          onSave={async (tag) => {
-            await run((d) =>
-              commit(
-                d,
-                [],
-                [
-                  ...d.tags.filter((t) => t.id !== tag.id),
-                  { ...tag, name: tag.name.trim() },
-                ],
-              ),
-            );
+          onSave={async (draft, hidden) => {
+            const updated = { ...draft, name: draft.name.trim() };
+            const changeDetails = !equal(tag, updated);
+            await run((d) => {
+              if (changeDetails) {
+                commit(d, [], [...d.tags.filter((t) => t.id !== draft.id), updated]);
+              }
+              if (hidden !== undefined && d.tags.some((t) => t.id === draft.id)) {
+                const ids = new Set(d.preferences.agendaHiddenTagIds);
+                if (hidden) ids.add(draft.id);
+                else ids.delete(draft.id);
+                d.preferences.agendaHiddenTagIds = [...ids];
+              }
+            });
           }}
         />
       )}

@@ -85,6 +85,49 @@ test("task tag choices stay alphabetical when selected", async ({ page }) => {
   await choices.last().click();
   await expect(choices).toContainText(["apple", "école", "Zulu"]);
 });
+test("hidden tags stay available outside Tasks", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New tag", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Shared planning");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const agenda = page.getByRole("button", { name: /^Tasks/ });
+  const tag = page.locator("nav").getByRole("button", { name: /^Shared planning/ });
+  const tags = page.getByRole("button", { name: "Tags", exact: true });
+
+  await tag.click();
+  await create(page, "Review the shared plan");
+  await agenda.click();
+  await create(page, "Call the dentist");
+  await expect(page.getByText("Review the shared plan", { exact: true })).toBeVisible();
+
+  await tags.click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const hide = page.getByRole("checkbox", { name: "Hide from Tasks" });
+  await hide.check();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(hide).not.toBeChecked();
+  await hide.check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(agenda).toHaveText(/Tasks1/);
+  await page.reload();
+  await expect(agenda).toHaveText(/Tasks1/);
+  await expect(page.getByText("Review the shared plan", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Call the dentist", { exact: true })).toBeVisible();
+  await tag.click();
+  await expect(page.getByText("Review the shared plan", { exact: true })).toBeVisible();
+  await create(page, "Add the new dates");
+  await expect(page.getByText("Add the new dates", { exact: true })).toBeVisible();
+
+  await tags.click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(hide).toBeChecked();
+  await hide.uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await agenda.click();
+  await expect(page.locator(".task-row")).toHaveCount(3);
+});
 test("tags, edit rejection after another tab, and French preferences", async ({
   page,
   context,
@@ -117,6 +160,7 @@ test("tags, edit rejection after another tab, and French preferences", async ({
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page.getByRole("heading", { name: "Tâches", exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Réglages", exact: true }),
   ).toBeVisible();
@@ -156,7 +200,7 @@ test("mobile layout and installable manifest", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Agenda", exact: true }),
+    page.getByRole("heading", { name: "Tasks", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),

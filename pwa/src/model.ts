@@ -51,6 +51,7 @@ export type Operation = {
 export type Preferences = {
   language: string;
   theme: string;
+  accent?: string;
   rolledLast?: boolean;
   rolloverDefault: boolean;
   reminders: boolean;
@@ -58,6 +59,7 @@ export type Preferences = {
   reminderTime: string;
   advance: number;
   favorites: string[];
+  agendaHiddenTagIds?: string[];
   compact: boolean;
   collection: {
     scope: string;

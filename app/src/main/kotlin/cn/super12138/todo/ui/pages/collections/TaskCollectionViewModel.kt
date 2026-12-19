@@ -20,7 +20,8 @@ data class TaskCollectionState(
     val colors: Map<String, Int> = emptyMap(),
     val config: TaskViewConfig = TaskViewConfig(),
     val today: LocalDate = LocalDate.now(),
-    val loaded: Boolean = false
+    val loaded: Boolean = false,
+    val agendaHiddenTags: Set<String> = emptySet()
 )
 
 class TaskCollectionViewModel(
@@ -41,8 +42,9 @@ class TaskCollectionViewModel(
             delay(30_000)
         }
     }.distinctUntilChanged()
-    val state = combine(tasks.getAllTasks(), tags.colors, configuration, dates) { list, colors, config, today ->
-        TaskCollectionState(list, colors, config, today, loaded = true)
+    val state = combine(tasks.getAllTasks(), tags.colors, configuration, dates, tags.agendaHiddenTags) {
+            list, colors, config, today, agendaHiddenTags ->
+        TaskCollectionState(list, colors, config, today, loaded = true, agendaHiddenTags = agendaHiddenTags)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskCollectionState(config = TaskViewConfig(mode = mode)))
     private val failures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val errors = failures.asSharedFlow()

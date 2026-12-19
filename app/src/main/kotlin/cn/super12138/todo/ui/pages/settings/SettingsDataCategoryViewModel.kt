@@ -27,8 +27,12 @@ class SettingsDataCategoryViewModel(
 
     fun clearError() = localUiState.update { it.copy(error = null) }
 
-    fun saveTag(old: String?, name: String, color: Int, icon: String? = null, onSaved: () -> Unit) =
-        mutate(old, onSaved) { tagRepository.save(old, name, color, icon) }
+    val agendaHiddenTags = tagRepository.agendaHiddenTags
+
+    fun saveTag(
+        old: String?, name: String, color: Int, icon: String? = null,
+        hiddenFromAgenda: Boolean? = null, onSaved: () -> Unit
+    ) = mutate(old, onSaved) { tagRepository.save(old, name, color, icon, hiddenFromAgenda) }
 
     fun deleteTag(tag: String, onDeleted: () -> Unit) =
         mutate(tag, onDeleted) { tagRepository.delete(tag); null }

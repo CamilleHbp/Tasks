@@ -9,6 +9,8 @@
     <string name="tag_name_exists">Ce nom existe déjà. Choisissez un autre nom.</string>
     <string name="tag_change_failed">Impossible de modifier cette étiquette. Réessayez.</string>
     <string name="tag_edit_scope">Les modifications s’appliquent à toutes les tâches utilisant cette étiquette.</string>
+    <string name="tag_hide_from_agenda">Masquer dans la vue Tâches</string>
+    <string name="tag_hide_from_agenda_hint">Sur cet appareil uniquement. Les tâches restent visibles dans les étiquettes.</string>
     <string name="tag_delete">Supprimer l’étiquette</string>
     <string name="tag_delete_title">Supprimer « %1$s » ?</string>
     <string name="tag_delete_unused">Cette étiquette sera supprimée de vos étiquettes enregistrées. Vos tâches seront conservées.</string>

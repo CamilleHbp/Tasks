@@ -1,0 +1,47 @@
+{
+  "id": "/",
+  "name": "Tâches",
+  "short_name": "Tâches",
+  "description": "Tâches, notes et listes, même hors ligne.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#9C432E",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/accents/sunset/192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/accents/sunset/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/accents/sunset/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tâches",
+      "url": "/"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+vervetwodo",
+      "url": "/?protocol=%s"
+    }
+  ]
+}

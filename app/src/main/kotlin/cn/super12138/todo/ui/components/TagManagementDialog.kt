@@ -2,15 +2,18 @@ package cn.super12138.todo.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -33,9 +36,12 @@ fun TagManagementDialog(
     onSaved: (String) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hiddenTags by viewModel.agendaHiddenTags.collectAsStateWithLifecycle(emptySet())
     var name by rememberSaveable(tag) { mutableStateOf(tag) }
     var colorHex by rememberSaveable(tag) { mutableStateOf<String?>(null) }
     var chosenIcon by rememberSaveable(tag) { mutableStateOf<String?>(null) }
+    var agendaVisibilityDraft by rememberSaveable(tag) { mutableStateOf<Boolean?>(null) }
+    val hiddenFromAgenda = agendaVisibilityDraft ?: (tag in hiddenTags)
     val icon = chosenIcon ?: state.tagIcons[tag] ?: "tag"
     var confirmDelete by rememberSaveable(tag) { mutableStateOf(false) }
     LaunchedEffect(tag) { viewModel.clearError() }
@@ -77,7 +83,7 @@ fun TagManagementDialog(
     fun save() {
         confirm = false
         if (saved) invite()
-        else viewModel.saveTag(tag.takeIf { it.isNotEmpty() }, name, parseTagColor(color)!!, icon) {
+        else viewModel.saveTag(tag.takeIf { it.isNotEmpty() }, name, parseTagColor(color)!!, icon, agendaVisibilityDraft) {
             saved = true
             onSaved(targetName)
             if (recipients.isEmpty()) onDismiss() else invite()
@@ -100,8 +106,31 @@ fun TagManagementDialog(
         title = { Text(stringResource(if (tag.isEmpty()) R.string.tag_create else R.string.tag_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (tag.isNotEmpty()) Text(stringResource(R.string.tag_edit_scope),
-                    style = MaterialTheme.typography.bodyMedium)
+                if (tag.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                            value = hiddenFromAgenda,
+                            enabled = !busy && !saved,
+                            role = Role.Switch,
+                            onValueChange = { agendaVisibilityDraft = it }
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_visibility_off),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.tag_hide_from_agenda))
+                            Text(stringResource(R.string.tag_hide_from_agenda_hint),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = hiddenFromAgenda, onCheckedChange = null, enabled = !busy && !saved)
+                    }
+                    Text(stringResource(R.string.tag_edit_scope), style = MaterialTheme.typography.bodyMedium)
+                }
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; viewModel.clearError() },
                     label = { Text(stringResource(R.string.tag_name)) },

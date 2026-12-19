@@ -72,6 +72,7 @@ class DataStoreManager(val dataStore: DataStore<Preferences>) {
     suspend fun setTagIcons(icons: Map<String, String>) { dataStore.edit { it[TAG_ICONS] = Json.encodeToString(icons) } }
     private val TAG_COLORS = stringPreferencesKey("tag_colors")
     private val FAVORITE_TAGS = stringSetPreferencesKey("favorite_tags")
+    private val AGENDA_HIDDEN_TAGS = stringSetPreferencesKey("agenda_hidden_tags")
     private val FAVORITE_TAG_ORDER = stringPreferencesKey("favorite_tag_order")
     private val TAG_CLOUD_HINT_DISMISSED = booleanPreferencesKey("tag_cloud_hint_dismissed")
     private val TIME_PICKER_DIAL = booleanPreferencesKey("time_picker_dial")
@@ -122,6 +123,15 @@ class DataStoreManager(val dataStore: DataStore<Preferences>) {
     }
 
     val favoriteTagsFlow = dataStore.data.map(::favoriteTags)
+    val agendaHiddenTagIdsFlow = dataStore.data.map { it[AGENDA_HIDDEN_TAGS].orEmpty() }
+
+    suspend fun setTagHiddenFromAgenda(id: String, hidden: Boolean) {
+        dataStore.edit { preferences ->
+            val current = preferences[AGENDA_HIDDEN_TAGS].orEmpty()
+            preferences[AGENDA_HIDDEN_TAGS] = if (hidden) current + id else current - id
+        }
+    }
+
     val tagCloudHintDismissedFlow = dataStore.data.map { it[TAG_CLOUD_HINT_DISMISSED] ?: false }
 
     suspend fun dismissTagCloudHint() {
@@ -188,6 +198,12 @@ class DataStoreManager(val dataStore: DataStore<Preferences>) {
                 if (replacement != null && color != null) newColors + (replacement to color) else newColors
             )
             if (old != null) {
+                preferences[AGENDA_HIDDEN_TAGS]?.let { hidden ->
+                    val oldKey = "name:$old"
+                    if (oldKey in hidden) {
+                        preferences[AGENDA_HIDDEN_TAGS] = hidden - oldKey + listOfNotNull(replacement?.let { "name:$it" })
+                    }
+                }
                 preferences[manualTagOrder]?.let { encoded ->
                     val prior = Json.decodeFromString<List<String>>(encoded)
                     preferences[manualTagOrder] = Json.encodeToString(cn.super12138.todo.logic.replaceTag(prior, old, replacement))

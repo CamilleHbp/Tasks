@@ -1,3 +1,4 @@
+import { accents, accentIcon } from "./accents";
 import { SyncProfile } from "./SyncProfile";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -99,6 +100,17 @@ export function Settings({
           </select>
         </Field>
       ))}
+      <Field label={t("accentTitle")}>
+        <div className="accent-choice">
+          <img src={accentIcon(prefs.accent || "default")} alt="" />
+          <select aria-label={t("accentTitle")} value={prefs.accent || "default"} onChange={(e) => {
+            const value = e.target.value;
+            action((d) => { d.preferences.accent = value; });
+          }}>
+            {accents.map(key => <option key={key} value={key}>{t("accent_" + key)}</option>)}
+          </select>
+        </div>
+      </Field>
       <label className="schedule-toggle rollover-setting"><IconLabel name="rollover" off={!prefs.rolloverDefault}>{t("rolloverDefault")}</IconLabel>
         <input
           type="checkbox"

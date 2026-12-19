@@ -86,6 +86,7 @@ export async function activateWorkspace(origin: string, defaultOrigin: string, a
         if (!cached.result) {
           next.preferences.language = previous.preferences.language;
           next.preferences.theme = previous.preferences.theme;
+          next.preferences.accent = previous.preferences.accent;
         }
         activate(next);
         store.delete("workspace:" + origin);

@@ -16,6 +16,7 @@ class SyncedTags(private val dao: TaskDao, private val preferences: DataStoreMan
     val names = records.map { values -> values.map { it.name }.sortedWith(String.CASE_INSENSITIVE_ORDER) }.distinctUntilChanged()
     val icons = records.map { values -> values.associate { it.name to it.icon } }.distinctUntilChanged()
     val colors = records.map { values -> values.associate { it.name to it.color } }.distinctUntilChanged()
+    val idsByName = records.map { values -> values.associate { it.name to it.id } }.distinctUntilChanged()
     suspend fun edit(old: String?, replacement: String?, color: Int?, icon: String? = null) {
         initialize(); dao.editSyncedTag(old, replacement, color, icon)
         preferences.updateTag(old, replacement, color, icon)

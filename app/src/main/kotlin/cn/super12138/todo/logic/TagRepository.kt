@@ -27,6 +27,7 @@ class TagRepository(
     val changes = _changes.asSharedFlow()
     val icons = settingsRepository.tagIconsFlow
     val favorites = settingsRepository.favoriteTagsFlow.distinctUntilChanged()
+    val agendaHiddenTags = settingsRepository.agendaHiddenTagsFlow.distinctUntilChanged()
 
     suspend fun setFavorite(tag: String, favorite: Boolean) = mutations.withLock {
         require(tag in tags.first())
@@ -59,14 +60,24 @@ class TagRepository(
         mutations.withLock { settingsRepository.ensureTagColors(tags.first()) }
     }
 
-    suspend fun save(old: String?, input: String, color: Int, icon: String? = null): String = mutations.withLock {
+    suspend fun save(
+        old: String?,
+        input: String,
+        color: Int,
+        icon: String? = null,
+        hiddenFromAgenda: Boolean? = null
+    ): String = mutations.withLock {
         val name = if (input == old) input else input.trim()
         require(name.isNotBlank())
         if (name != old && tags.first().any { it != old && it.trim().equals(name, ignoreCase = true) }) {
             throw DuplicateTagException()
         }
-        settingsRepository.updateTag(old, name, color, icon)
+        val visibilityOnly = hiddenFromAgenda != null && name == old &&
+            settingsRepository.tagColorsFlow.first()[name] == color &&
+            (icon == null || icon == (icons.first()[name] ?: "tag"))
+        if (!visibilityOnly) settingsRepository.updateTag(old, name, color, icon)
         if (old != null && old != name) taskRepository.replaceTag(old, name)
+        if (hiddenFromAgenda != null) settingsRepository.setTagHiddenFromAgenda(name, hiddenFromAgenda)
         if (old != null && old != name) _changes.emit(TagChange(old, name))
         name
     }

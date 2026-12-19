@@ -88,10 +88,15 @@ fun TaskCollectionPage(
     val scheduling by settings.schedulingPreferencesFlow.collectAsStateWithLifecycle(cn.super12138.todo.logic.SchedulingPreferences())
     val defaultTime by settings.defaultDueTimeFlow.collectAsStateWithLifecycle(cn.super12138.todo.logic.DEFAULT_DUE_TIME_MINUTES)
     val tags by viewModel.catalog.collectAsStateWithLifecycle(emptyList())
+    val visibleTasks = remember(state.tasks, config.mode, state.agendaHiddenTags) {
+        if (config.mode == TaskViewMode.Agenda && state.agendaHiddenTags.isNotEmpty()) {
+            state.tasks.filterNot { task -> task.taskTags.any { it in state.agendaHiddenTags } }
+        } else state.tasks
+    }
 
     val localeConfiguration = LocalConfiguration.current
-    val groups = remember(state, config, query, localeConfiguration, scheduling) {
-        if (state.loaded) taskGroups(state.tasks, config, state.today, query = query, rolledLast = scheduling.rolledLast, firstDayOfWeek = scheduling.weekStart(localeConfiguration.locales[0])) else emptyList()
+    val groups = remember(visibleTasks, state.loaded, state.today, config, query, localeConfiguration, scheduling) {
+        if (state.loaded) taskGroups(visibleTasks, config, state.today, query = query, rolledLast = scheduling.rolledLast, firstDayOfWeek = scheduling.weekStart(localeConfiguration.locales[0])) else emptyList()
     }
     val orderedTags = tags + ""
     val tagIndex = orderedTags.indexOf(tagScope)
@@ -151,7 +156,7 @@ fun TaskCollectionPage(
             }
         }
     } else Modifier
-    LaunchedEffect(state.tasks, state.loaded) { if (state.loaded) selected = selected.filter { id -> state.tasks.any { it.id == id } } }
+    LaunchedEffect(visibleTasks, state.loaded) { if (state.loaded) selected = selected.filter { id -> visibleTasks.any { it.id == id } } }
 
     val title = stringResource(if (mode == TaskViewMode.Agenda) R.string.view_agenda else R.string.view_tags)
     val scopedTitle = tagScope?.ifEmpty { stringResource(R.string.widget_no_tag) }

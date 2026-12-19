@@ -342,7 +342,7 @@ fun EditorTags(tags: List<String>, selected: List<String>, colors: Map<String, I
         if (catalog.isEmpty()) Text(stringResource(R.string.editor_no_tags), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         else if (expanded) TagSelectionCloud(catalog, selected, colors, onToggle, enabled, reordering)
-        else TwoRowTagPreview(catalog, selected, onToggle, { expanded = true }, enabled, reordering)
+        else TwoRowTagPreview(catalog, selected, colors, onToggle, { expanded = true }, enabled, reordering)
     }
     if (showCreate) TagManagementDialog(tag = "", onDismiss = { showCreate = false }, onSaved = onAdd)
     if (showPicker) ModalBottomSheet(onDismissRequest = { showPicker = false },
@@ -363,10 +363,11 @@ fun EditorTags(tags: List<String>, selected: List<String>, colors: Map<String, I
 // Measure real chip widths, including translated text and font scale, before choosing two rows.
 // The overflow control counts all omitted tags and expands them inline for this editing session.
 @Composable
-private fun TwoRowTagPreview(tags: List<String>, selected: List<String>,
+private fun TwoRowTagPreview(tags: List<String>, selected: List<String>, colors: Map<String, Int>,
     onToggle: (String) -> Unit, onMore: () -> Unit, enabled: Boolean,
     reordering: EditorTagReordering?) {
     val moreLabel = stringResource(R.string.editor_more_tags)
+    val resolved = assignTagColors(tags, colors)
     SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
         val gap = 8.dp.roundToPx()
         val width = constraints.maxWidth
@@ -374,7 +375,8 @@ private fun TwoRowTagPreview(tags: List<String>, selected: List<String>,
         val chips = subcompose("chips") {
             tags.forEach { tag ->
                 key(tag) {
-                    EditorTagChip(tag, tag in selected, { onToggle(tag) }, enabled, reordering, singleLine = true)
+                    EditorTagChip(tag, resolved.getValue(tag), tag in selected, { onToggle(tag) }, enabled,
+                        reordering, singleLine = true)
                 }
             }
         }.map { it.measure(loose.copy(maxWidth = minOf(width, 240.dp.roundToPx()))) }

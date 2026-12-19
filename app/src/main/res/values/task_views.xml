@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="view_agenda">Agenda</string>
+    <string name="view_agenda">@string/app_name</string>
     <string name="view_tags">Tags</string>
     <string name="view_open">Open</string>
     <string name="view_completed">Completed</string>
@@ -37,7 +37,7 @@
     <string name="view_section_state">%1$s, %2$d, %3$s</string>
     <string name="view_expanded">Expanded</string>
     <string name="view_collapsed">Collapsed</string>
-    <string name="view_widget_description">Agenda or tag groups, with independent filters, sorting and layout.</string>
+    <string name="view_widget_description">Show tasks by date or by tag, with separate filters, sorting and layout for this widget.</string>
     <string name="view_widget_title">Task view</string>
     <string name="view_days_value">%1$d days</string>
     <string name="view_decrease_days">Show fewer individual days</string>

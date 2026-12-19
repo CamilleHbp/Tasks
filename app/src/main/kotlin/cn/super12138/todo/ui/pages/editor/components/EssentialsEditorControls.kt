@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import cn.super12138.todo.R
+import cn.super12138.todo.logic.assignTagColors
 import cn.super12138.todo.logic.database.Subtask
 import cn.super12138.todo.logic.model.Priority
 import cn.super12138.todo.ui.components.PriorityIcon
@@ -138,7 +139,9 @@ fun EditorPriorityChoices(priority: Priority, onChange: (Priority) -> Unit, enab
 @Composable
 fun EditorTagChooser(tags: List<String>, selected: List<String>, colors: Map<String, Int>, query: String,
     onQuery: (String) -> Unit, onToggle: (String) -> Unit, onAdd: () -> Unit, enabled: Boolean) {
-    val filtered = (tags + selected).distinct().filter { it.contains(query.trim(), ignoreCase = true) }
+    val catalog = (tags + selected).distinct()
+    val filtered = catalog.filter { it.contains(query.trim(), ignoreCase = true) }
+    val resolved = assignTagColors(catalog, colors)
     Column(Modifier.testTag("editor-tags-options"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(value = query, onValueChange = onQuery, enabled = enabled, maxLines = 5,
             label = { Text(stringResource(R.string.editor_find_tag)) },
@@ -149,7 +152,7 @@ fun EditorTagChooser(tags: List<String>, selected: List<String>, colors: Map<Str
                     Icon(painterResource(R.drawable.ic_close), stringResource(R.string.editor_clear_tag_search))
                 }
             }, modifier = Modifier.fillMaxWidth())
-        TagSelectionCloud(filtered, selected.filter { it in filtered }, colors, onToggle, enabled)
+        TagSelectionCloud(filtered, selected.filter { it in filtered }, resolved, onToggle, enabled)
         if (query.isNotBlank()) TextButton(onClick = onAdd, enabled = enabled) {
             Text(stringResource(R.string.editor_assign_tag, query.trim()))
         }

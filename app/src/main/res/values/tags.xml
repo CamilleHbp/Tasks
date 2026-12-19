@@ -9,6 +9,8 @@
     <string name="tag_name_exists">A tag with this name already exists. Choose another name.</string>
     <string name="tag_change_failed">Couldn’t update this tag. Try again.</string>
     <string name="tag_edit_scope">Changes apply to every task using this tag.</string>
+    <string name="tag_hide_from_agenda">Hide from Tasks</string>
+    <string name="tag_hide_from_agenda_hint">On this device only. Tasks stay visible in Tags.</string>
     <string name="tag_delete">Delete tag</string>
     <string name="tag_delete_title">Delete “%1$s”?</string>
     <string name="tag_delete_unused">This tag will be removed from your saved tags. Your tasks will be kept.</string>

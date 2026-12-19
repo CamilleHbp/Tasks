@@ -4,7 +4,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -98,12 +101,14 @@ internal class EditorTagReordering(
 @Composable
 internal fun EditorTagChip(
     tag: String,
+    color: Int,
     selected: Boolean,
     onToggle: () -> Unit,
     enabled: Boolean,
     reordering: EditorTagReordering?,
     singleLine: Boolean = false
 ) {
+    val tagColor = Color(color).copy(alpha = 1f)
     val haptics = LocalHapticFeedback.current
     val dragModifier = if (reordering == null) Modifier else Modifier
         .onGloballyPositioned { reordering.record(tag, it) }
@@ -145,11 +150,22 @@ internal fun EditorTagChip(
     Box(dragModifier) {
         FilterChip(
             selected = selected, enabled = enabled, onClick = onToggle,
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = enabled,
+                selected = selected,
+                borderColor = tagColor,
+                selectedBorderColor = tagColor,
+                selectedBorderWidth = 1.dp
+            ),
             label = {
                 if (singleLine) Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else Text(tag)
             },
-            leadingIcon = { TagArtwork(tag, Modifier.size(28.dp)) },
+            leadingIcon = {
+                TagArtwork(tag, Modifier.size(34.dp)
+                    .border(2.dp, tagColor, CircleShape)
+                    .padding(3.dp))
+            },
             trailingIcon = if (selected) {{ Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp)) }} else null,
             modifier = chipModifier.heightIn(min = 48.dp)
         )

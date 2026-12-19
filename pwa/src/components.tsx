@@ -1290,21 +1290,24 @@ export function TaskModal({
 export function TagModal({
   workspace, connected,
   tag,
+  hiddenFromAgenda,
   t,
   onClose,
   onSave,
 }: {
   workspace:string; connected:boolean;
   tag?: Tag;
+  hiddenFromAgenda: boolean;
   t: Text;
   onClose: () => void;
-  onSave: (tag: Tag) => Promise<void>;
+  onSave: (tag: Tag, hiddenFromAgenda?: boolean) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(
       tag || { id: uuid(), name: "", color: "#3877B8", icon: "tag" },
     ),
     [error, setError] = useState(""),
     [query, setQuery] = useState("");
+  const [agendaVisibilityDraft, setAgendaVisibilityDraft] = useState<boolean>();
   const recipients = useRecipients(workspace,t);
   const [busy,setBusy] = useState(false);
   const [saved,setSaved] = useState(false);
@@ -1332,7 +1335,7 @@ export function TagModal({
           if (busy || recipients.editing || !recipients.confirm()) return;
           setBusy(true);
           try {
-            if (!saved) { await onSave(draft); setSaved(true); }
+            if (!saved) { await onSave(draft, agendaVisibilityDraft); setSaved(true); }
             if (recipients.selected.length) { await sync(); await recipients.send(draft.id); }
             onClose();
           } catch (e) {
@@ -1346,6 +1349,20 @@ export function TagModal({
           </p>
         )}
         <fieldset disabled={busy || saved} className="tag-private-fields">
+        {tag && (
+          <div>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={agendaVisibilityDraft ?? hiddenFromAgenda}
+                aria-describedby="tag-agenda-visibility-hint"
+                onChange={(e) => setAgendaVisibilityDraft(e.target.checked)}
+              />
+              <IconLabel name="visibilityOff">{t("hideTagFromAgenda")}</IconLabel>
+            </label>
+            <p className="hint" id="tag-agenda-visibility-hint">{t("hideTagFromAgendaHint")}</p>
+          </div>
+        )}
         <Field label={t("tagName")}>
           <input
             autoFocus

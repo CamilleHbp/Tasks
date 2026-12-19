@@ -163,6 +163,22 @@ class TagManagementTest {
         assertEquals(listOf("Household", "Garden"), runBlocking { saved(1).taskTags })
     }
 
+    @Test fun hideFromAgendaSavesWithoutChangingTaskTags() {
+        val before = runBlocking { saved(1) }
+        var visible by mutableStateOf(true)
+        compose.setContent { VerveDoTheme(dynamicColor = false, animate = false) {
+            if (visible) TagManagementDialog("Home", { visible = false }, viewModel = model)
+        } }
+        compose.waitUntil(5_000) { "Home" in model.uiState.value.categories }
+        val toggle = compose.onNodeWithText(context.getString(R.string.tag_hide_from_agenda))
+        toggle.assertIsOff().performClick().assertIsOn()
+        capture("hide-from-agenda")
+        compose.onNodeWithText(context.getString(R.string.action_save)).performClick()
+        compose.waitUntil(5_000) { !visible }
+        assertEquals(setOf("Home"), runBlocking { tags.agendaHiddenTags.first() })
+        assertEquals(before, runBlocking { saved(1) })
+    }
+
     @Test fun editorDeletionRequiresConfirmation() {
         var visible by mutableStateOf(true)
         compose.setContent { VerveDoTheme(dynamicColor = false, animate = false) {

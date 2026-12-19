@@ -1,0 +1,22 @@
+:root[data-accent="ocean"] { --primary: #0061A4; --selected: #CCE5FF; --selected-text: #003459; }
+:root[data-accent="ocean"][data-theme="dark"] { --selected: #003459; --selected-text: #CCE5FF; }
+@media (prefers-color-scheme: dark) { :root[data-accent="ocean"][data-theme="system"] { --selected: #003459; --selected-text: #CCE5FF; } }
+:root[data-accent="forest"] { --primary: #386A20; --selected: #C7F4AB; --selected-text: #153807; }
+:root[data-accent="forest"][data-theme="dark"] { --selected: #153807; --selected-text: #C7F4AB; }
+@media (prefers-color-scheme: dark) { :root[data-accent="forest"][data-theme="system"] { --selected: #153807; --selected-text: #C7F4AB; } }
+:root[data-accent="teal"] { --primary: #006A6A; --selected: #9DF3EF; --selected-text: #003737; }
+:root[data-accent="teal"][data-theme="dark"] { --selected: #003737; --selected-text: #9DF3EF; }
+@media (prefers-color-scheme: dark) { :root[data-accent="teal"][data-theme="system"] { --selected: #003737; --selected-text: #9DF3EF; } }
+:root[data-accent="lavender"] { --primary: #6750A4; --selected: #E9DDFF; --selected-text: #381E72; }
+:root[data-accent="lavender"][data-theme="dark"] { --selected: #381E72; --selected-text: #E9DDFF; }
+@media (prefers-color-scheme: dark) { :root[data-accent="lavender"][data-theme="system"] { --selected: #381E72; --selected-text: #E9DDFF; } }
+:root[data-accent="rose"] { --primary: #984061; --selected: #FFD9E4; --selected-text: #601333; }
+:root[data-accent="rose"][data-theme="dark"] { --selected: #601333; --selected-text: #FFD9E4; }
+@media (prefers-color-scheme: dark) { :root[data-accent="rose"][data-theme="system"] { --selected: #601333; --selected-text: #FFD9E4; } }
+:root[data-accent="sunset"] { --primary: #9C432E; --selected: #FFDBD0; --selected-text: #5D1907; }
+:root[data-accent="sunset"][data-theme="dark"] { --selected: #5D1907; --selected-text: #FFDBD0; }
+@media (prefers-color-scheme: dark) { :root[data-accent="sunset"][data-theme="system"] { --selected: #5D1907; --selected-text: #FFDBD0; } }
+
+.accent-choice { display: flex; align-items: center; gap: 12px; min-width: 0; margin-block: 8px; }
+.accent-choice select { flex: 1; min-width: 0; min-height: 44px; }
+.accent-choice img { width: 44px; height: 44px; border-radius: 12px; }

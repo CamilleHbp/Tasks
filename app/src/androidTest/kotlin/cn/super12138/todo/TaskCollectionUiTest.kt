@@ -133,7 +133,21 @@ class TaskCollectionUiTest {
         assertEquals(4, runBlocking { views.observe(TaskViewMode.Agenda).first().individualDays })
     }
 
+    @Test fun hiddenTagExcludesItsTasksFromAgendaUntilShownAgain() {
+        show()
+        compose.onNodeWithText("Review the kitchen drawings").assertIsDisplayed()
+        runBlocking { settings.setTagHiddenFromAgenda("Work", true) }
+        compose.waitUntil(5_000) { "Work" in model.state.value.agendaHiddenTags }
+        compose.onNodeWithText("Review the kitchen drawings").assertDoesNotExist()
+        compose.onNodeWithText("Prepare the autumn garden").assertIsDisplayed()
+        assertTrue(runBlocking { "Work" in tags.tags.first() })
+        runBlocking { settings.setTagHiddenFromAgenda("Work", false) }
+        compose.waitUntil(5_000) { model.state.value.agendaHiddenTags.isEmpty() }
+        compose.onNodeWithText("Review the kitchen drawings").assertIsDisplayed()
+    }
+
     @Test fun tagsRepeatTaskButSearchAndSelectionUseUniqueIdentities() {
+        runBlocking { settings.setTagHiddenFromAgenda("Work", true) }
         show(TaskViewMode.Tags)
         compose.onAllNodesWithText("Review the kitchen drawings").assertCountEquals(2)
         capture("tags")

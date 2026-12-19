@@ -5,6 +5,8 @@ import cn.super12138.todo.logic.model.ContrastLevel
 import cn.super12138.todo.logic.model.DarkMode
 import cn.super12138.todo.logic.model.PaletteStyle
 import cn.super12138.todo.logic.model.SortingMethod
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class SettingsRepository(private val dataStoreManager: DataStoreManager, private val syncedTags: cn.super12138.todo.logic.sync.SyncedTags? = null) {
@@ -27,6 +29,19 @@ class SettingsRepository(private val dataStoreManager: DataStoreManager, private
     val tagOrderFlow = dataStoreManager.tagOrderFlow
     suspend fun setTagOrder(order: List<String>) = dataStoreManager.setTagOrder(order)
     val favoriteTagsFlow = dataStoreManager.favoriteTagsFlow
+    val agendaHiddenTagsFlow = syncedTags?.let { tags ->
+        combine(tags.idsByName, dataStoreManager.agendaHiddenTagIdsFlow) { idsByName, hiddenIds ->
+            idsByName.filterValues { it in hiddenIds }.keys
+        }
+    } ?: dataStoreManager.agendaHiddenTagIdsFlow.map { ids ->
+        ids.filter { it.startsWith("name:") }.map { it.removePrefix("name:") }.toSet()
+    }
+
+    suspend fun setTagHiddenFromAgenda(name: String, hidden: Boolean) {
+        val id = if (syncedTags == null) "name:$name" else syncedTags.idsByName.first().getValue(name)
+        dataStoreManager.setTagHiddenFromAgenda(id, hidden)
+    }
+
     val tagCloudHintDismissedFlow = dataStoreManager.tagCloudHintDismissedFlow
     suspend fun dismissTagCloudHint() = dataStoreManager.dismissTagCloudHint()
     suspend fun setTagFavorite(tag: String, favorite: Boolean) = dataStoreManager.setTagFavorite(tag, favorite)

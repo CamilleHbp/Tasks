@@ -39,7 +39,7 @@ internal fun TagSelectionCloud(tags: List<String>, selected: List<String>, color
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         catalog.forEach { tag ->
             key(tag) {
-                EditorTagChip(tag, tag in selected, { onToggle(tag) }, enabled, reordering)
+                EditorTagChip(tag, resolved.getValue(tag), tag in selected, { onToggle(tag) }, enabled, reordering)
             }
         }
     }
