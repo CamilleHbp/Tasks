@@ -43,12 +43,111 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:label="@string/app_name">
+        </activity>
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Default"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Ocean"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_ocean"
+            android:roundIcon="@mipmap/launcher_ocean"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Forest"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_forest"
+            android:roundIcon="@mipmap/launcher_forest"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Teal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_teal"
+            android:roundIcon="@mipmap/launcher_teal"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Lavender"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_lavender"
+            android:roundIcon="@mipmap/launcher_lavender"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Rose"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_rose"
+            android:roundIcon="@mipmap/launcher_rose"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Sunset"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_sunset"
+            android:roundIcon="@mipmap/launcher_sunset"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="cn.super12138.todo.launcher.Dynamic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_dynamic"
+            android:roundIcon="@mipmap/launcher_dynamic"
+            android:targetActivity="cn.super12138.todo.ui.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".ui.activities.CrashActivity"
             android:exported="false"

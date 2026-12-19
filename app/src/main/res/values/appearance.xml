@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appearance_accent">Accent colour</string>
-    <string name="appearance_accent_description">Choose a colour for the app and widgets. Selecting a colour turns off wallpaper colours.</string>
+    <string name="appearance_accent_description">Choose a colour for the app and widgets. The launcher icon uses the closest shade. Choosing a colour turns off wallpaper colours.</string>
     <string name="appearance_custom_color">Custom colour</string>
     <string name="appearance_hex_color">Hex colour</string>
     <string name="appearance_selected_color">Selected colour: %1$s</string>

@@ -72,6 +72,16 @@ class MainActivity : AppCompatActivity(), AndroidScopeComponent {
         setContent {
             val mainViewModel: MainViewModel = koinViewModel()
 
+            LaunchedEffect(mainViewModel) {
+                mainViewModel.launcherAppearance.collect { settings ->
+                    val index = when {
+                        !settings.dynamicColor -> cn.super12138.todo.LauncherAccent.closest(settings.themeColor)
+                        android.os.Build.VERSION.SDK_INT >= 31 -> 7
+                        else -> 0
+                    }
+                    cn.super12138.todo.LauncherAccent.select(this@MainActivity, index)
+                }
+            }
             val appearanceUiState by mainViewModel.appearanceUiState.collectAsStateWithLifecycle()
             val secureMode by mainViewModel.secureModeFlow.collectAsStateWithLifecycle(Constants.PREF_SECURE_MODE_DEFAULT)
             val hapticFeedback by mainViewModel.hapticFeedbackFlow.collectAsStateWithLifecycle(

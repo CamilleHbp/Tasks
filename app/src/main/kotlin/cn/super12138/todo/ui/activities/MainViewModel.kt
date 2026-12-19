@@ -18,6 +18,9 @@ class MainViewModel(
     val hapticFeedbackFlow = settingsRepository.hapticFeedbackFlow
     val previewColorSystemFlow = settingsRepository.previewColorSystemFlow
 
+    // Wait for the persisted choice instead of temporarily switching icons on every cold start.
+    val launcherAppearance = settingsRepository.appearanceFlow
+
     val appearanceUiState: StateFlow<SettingsAppearanceUiState> = settingsRepository.appearanceFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
