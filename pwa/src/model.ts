@@ -337,6 +337,7 @@ export function fields(t: Task): Record<string, string> {
       .filter((key) => key !== "rollover" || t.rollover !== null)
       .map((key) => [key, typeof t[key] === "string" ? t[key] : JSON.stringify(t[key])]),
   );
+  if (t.rolledTo && t.rolledTo === t.dueDate) result.rolledTo = t.rolledTo;
   for (const image of t.images ?? []) {
     result["image-" + image.id] = image.step + "\n" + image.data;
   }
@@ -394,7 +395,7 @@ export function plan(d: Data, changed: Task[], tags: Tag[]) {
   for (const [id, kind, fs] of desired) {
     const old = d.records.find((r) => r.id === id);
     if (kind === "task") for (const field of Object.keys(old?.fields ?? {}))
-      if (field.startsWith("image-") && !(field in fs)) fs[field] = "";
+      if ((field === "rolledTo" || field.startsWith("image-")) && !(field in fs)) fs[field] = "";
     for (const [field, v] of Object.entries(fs)) {
       if (old && value(old, field) === v) continue;
       ops.push({
@@ -494,6 +495,7 @@ export function project(d: Data, records: RecordValue[]) {
       continue;
     }
     const old = previous.get(r.id),
+      rolledTo = r.fields.rolledTo ? v("rolledTo") : old?.rolledTo,
       t = {
         ...newTask(),
         id: r.id,
@@ -505,7 +507,7 @@ export function project(d: Data, records: RecordValue[]) {
         details: v("details"),
         completed: v("completed") === "true",
         priority: Number(v("priority")) || 0,
-        rolledTo: old?.rolledTo === v("dueDate") ? old.rolledTo : undefined,
+        rolledTo: rolledTo && rolledTo === v("dueDate") ? rolledTo : undefined,
         dueDate: v("dueDate"),
         dueTime: v("dueDate") ? v("dueTime") : "",
         timeZone: v("timeZone"),
@@ -713,4 +715,13 @@ export function rollover(d: Data) {
     )
     .map((t) => ({ ...t, dueDate: day, rolledTo: day }));
   if (changed.length) commit(d, changed, d.tags, false);
+
+  // Upgrade locally recorded rollovers without rewriting task history or undo.
+  const recorded = new Set(d.records.filter(r => r.fields.rolledTo).map(r => r.id));
+  const pending = d.tasks.filter(t => t.rolledTo && t.rolledTo === t.dueDate && !recorded.has(t.id));
+  if (pending.length) {
+    const ops = plan(d, pending, d.tags).filter(op => op.field === "rolledTo");
+    d.records = predict(d.records, ops);
+    d.outbox.push(...ops);
+  }
 }

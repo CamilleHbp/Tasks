@@ -43,6 +43,7 @@ object TaskSync {
         "parentId" to task.parentId, "deleted" to task.deleted.toString(), "retracted" to task.retracted.toString(),
         "createdAt" to task.createdAt.toString()).apply {
             task.images.forEach { put("image-" + it.id, it.step + "\n" + it.data) }
+            if (task.rolledTo.isNotEmpty() && task.rolledTo == task.dueDate) put("rolledTo", task.rolledTo)
             task.rollover?.let { put("rollover", it.toString()) }
         }
 
@@ -58,6 +59,7 @@ object TaskSync {
         }
         snapshot.tasks.forEach { task ->
             val fields = desired.getValue(task.id).second.toMutableMap()
+            if (prior[task.id]?.fields?.containsKey("rolledTo") == true) fields.putIfAbsent("rolledTo", "")
             prior[task.id]?.fields?.keys?.filter { it.startsWith("image-") }?.forEach { fields.putIfAbsent(it, "") }
             desired[task.id] = "task" to fields
         }
@@ -101,6 +103,8 @@ object TaskSync {
                 recurrence = protocolJson.decodeFromString<Recurrence?>(text("recurrence").ifEmpty { "null" }).takeIf { date.isNotEmpty() },
                 createdAt = text("createdAt").toLongOrNull() ?: 0, deleted = text("deleted") == "true",
                 retracted = text("retracted") == "true", parentId = text("parentId"),
+                rolledTo = (if ("rolledTo" in record.fields) text("rolledTo") else old[record.id]?.rolledTo)
+                    ?.takeIf { it == date }.orEmpty(),
                 rollover = if ("rollover" in record.fields) text("rollover") == "true" else old[record.id]?.rollover)
             val prior = old[task.id]
             if (prior != null && fields(prior) == fields(task)) prior

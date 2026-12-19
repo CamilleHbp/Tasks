@@ -13,7 +13,7 @@ class TaskSyncMappingTest {
         val old = TimeZone.getDefault()
         try {
             val id = UUID.randomUUID().toString()
-            val task = WidgetTask(id, "A task", dueDate = "2026-10-25", timeZone = "Europe/Paris", deleted = true, retracted = true,
+            val task = WidgetTask(id, "A task", dueDate = "2026-10-25", rolledTo = "2026-10-25", timeZone = "Europe/Paris", deleted = true, retracted = true,
                 checklist = listOf(ChecklistItem(UUID.randomUUID().toString(), "First step")), createdAt = 1234, rollover = false)
             val snapshot = WidgetSnapshot(tasks = listOf(task))
             val previous = LocalSyncSnapshot(SyncEnvelope(), emptyList(), emptyList())

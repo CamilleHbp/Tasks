@@ -15,7 +15,7 @@ object TaskRules {
         val tasks = snapshot.tasks.filter {
             it.rollover == true && !it.completed && !it.deleted && !it.retracted &&
                 it.dueDate.isNotEmpty() && LocalDate.parse(it.dueDate).isBefore(today)
-        }.map { it.copy(dueDate = today.toString()) }
+        }.map { it.copy(dueDate = today.toString(), rolledTo = today.toString()) }
         return if (tasks.isEmpty()) null else transaction(snapshot, tasks)
     }
 
@@ -54,7 +54,8 @@ object TaskRules {
         return TaskCommand(id = UUID.randomUUID().toString(), action = "transaction", expectedRevision = snapshot.revision,
             tasks = tasks.map { task ->
                 val old = snapshot.tasks.find { it.id == task.id }
-                task.copy(title = task.title.trim(), createdAt = old?.createdAt?.takeIf { it > 0 }
+                task.copy(rolledTo = task.rolledTo.takeIf { it == task.dueDate }.orEmpty(),
+                    title = task.title.trim(), createdAt = old?.createdAt?.takeIf { it > 0 }
                     ?: snapshot.tasks.find { it.id == task.parentId }?.createdAt ?: now,
                     modifiedAt = now, generation = (old?.generation ?: 0) + 1)
             }, tags = tags)
@@ -82,7 +83,7 @@ object TaskRules {
                 // Existing successors, including explicit deletion markers, must never be overwritten.
                 val existing = snapshot.tasks.find { it.id == id }
                 if (existing == null || existing.retracted) updates[id] = task.copy(id = id, completed = false,
-                    dueDate = date, deleted = false, retracted = false, checklist = task.checklist.map { it.copy(completed = false) }, parentId = task.id)
+                    dueDate = date, rolledTo = "", deleted = false, retracted = false, checklist = task.checklist.map { it.copy(completed = false) }, parentId = task.id)
             } else if (!completed) {
                 // An untouched generated successor can be retracted; preserve subsequent edits.
                 snapshot.tasks.filter { it.parentId == task.id && it.generation == 1L && !it.deleted }.forEach {

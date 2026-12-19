@@ -40,7 +40,9 @@ func TestDevicesOfflineConflictAndRestart(t *testing.T) {
 		}
 	}
 	title := core.Operation{ID: core.RandomID(), Record: core.RandomID(), Kind: "task", Field: "title", Value: "A personal task"}
-	if err = devices[0].Apply([]core.Operation{title}); err != nil {
+	due := core.Operation{ID: core.RandomID(), Record: title.Record, Kind: "task", Field: "dueDate", Value: "2026-10-16"}
+	rolled := core.Operation{ID: core.RandomID(), Record: title.Record, Kind: "task", Field: "rolledTo", Value: due.Value}
+	if err = devices[0].Apply([]core.Operation{title, due, rolled}); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range devices {
@@ -55,6 +57,15 @@ func TestDevicesOfflineConflictAndRestart(t *testing.T) {
 	current, err := devices[0].View()
 	if err != nil || checkpoint.Digest != core.RecordsDigest(current.Records) {
 		t.Fatal("durable checkpoint differs", err)
+	}
+	remote, err := devices[1].View()
+	if err != nil || len(remote.Records) != 1 || remote.Records[0].Value("rolledTo") != due.Value {
+		t.Fatal("second device did not receive rollover", err)
+	}
+	reschedule := core.Operation{ID: core.RandomID(), Record: title.Record, Kind: "task", Field: "dueDate", Value: "2026-10-17", Replaces: []string{due.ID}}
+	clear := core.Operation{ID: core.RandomID(), Record: title.Record, Kind: "task", Field: "rolledTo", Value: "", Replaces: []string{rolled.ID}}
+	if err = devices[1].Apply([]core.Operation{reschedule, clear}); err != nil {
+		t.Fatal(err)
 	}
 	editA := core.Operation{ID: core.RandomID(), Record: title.Record, Kind: "task", Field: "title", Value: "Android edit", Replaces: []string{title.ID}}
 	editB := editA
@@ -77,6 +88,9 @@ func TestDevicesOfflineConflictAndRestart(t *testing.T) {
 		}
 		if view.Pending != 0 || len(view.Records) != 1 || len(view.Records[0].Fields["title"]) != 2 {
 			t.Fatalf("conflicting offline edits were lost: %+v", view)
+		}
+		if view.Records[0].Value("dueDate") != reschedule.Value || view.Records[0].Value("rolledTo") != "" {
+			t.Fatal("rescheduling did not clear the rollover on both devices")
 		}
 	}
 	server.db.Close()

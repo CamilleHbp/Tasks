@@ -30,6 +30,7 @@ data class WidgetTask(
     // null identifies older clients that never carried the per-task setting.
     val rollover: Boolean? = null,
     val images: List<TaskImage> = emptyList(),
+    val rolledTo: String = "",
 )
 
 @Serializable

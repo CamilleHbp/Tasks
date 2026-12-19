@@ -29,6 +29,22 @@ class RolloverParityTest {
         variants.forEach { assertNull(TaskRules.rollover(WidgetSnapshot(tasks = listOf(it)), LocalDate.parse("2026-10-16"))) }
     }
 
+    @Test fun rolloverSyncsToAnotherDeviceAndClearsWhenRescheduled() {
+        val source = SyncSource("device", "Phone", "android")
+        val snapshot = WidgetSnapshot(tasks = listOf(task))
+        val moved = TaskRules.rollover(snapshot, LocalDate.parse("2026-10-16"))!!.tasks.single()
+        val sent = TaskSync.plan(SyncJournal(), snapshot.copy(tasks = listOf(moved)), source)
+        val received = TaskSync.project(sent.baseline, WidgetSnapshot())
+        assertEquals("2026-10-16", received.tasks.single().rolledTo)
+        assertTrue(TaskSync.plan(SyncJournal(sent.baseline), received, source).outbox.isEmpty())
+        val edited = received.copy(tasks = listOf(received.tasks.single().copy(dueDate = "2026-10-17")))
+        val rescheduled = TaskSync.plan(SyncJournal(sent.baseline), edited, source)
+        assertEquals("", rescheduled.outbox.single { it.field == "rolledTo" }.value)
+        val restored = TaskSync.project(rescheduled.baseline, received)
+        assertEquals("", restored.tasks.single().rolledTo)
+        assertTrue(TaskSync.plan(SyncJournal(rescheduled.baseline), restored, source).outbox.isEmpty())
+    }
+
     @Test fun synchronizationCarriesChoicesAndDoesNotInventLegacyOverrides() {
         val source = SyncSource("device", "Desktop", "macos")
         val legacy = task.copy(rollover = null)

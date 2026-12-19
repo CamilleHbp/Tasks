@@ -121,6 +121,7 @@ fun AppSyncAttention(repository: cn.super12138.todo.logic.sync.SyncRepository = 
         "syncField_createdAt" to cn.super12138.todo.R.string.sync_field_createdAt,
         "syncField_name" to cn.super12138.todo.R.string.sync_field_name,
         "syncField_color" to cn.super12138.todo.R.string.sync_field_color,
+        "syncField_rolledTo" to cn.super12138.todo.R.string.sync_field_rolled_to,
         "syncField_rollover" to cn.super12138.todo.R.string.sync_field_rollover,
         "syncEmpty" to cn.super12138.todo.R.string.sync_empty,
         "syncAttentionTitle" to cn.super12138.todo.R.string.sync_attention_title,

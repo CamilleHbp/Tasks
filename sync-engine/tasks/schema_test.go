@@ -16,6 +16,15 @@ func TestCategoryIconOperation(t *testing.T) {
 	}
 }
 
+func TestRolledToOperation(t *testing.T) {
+	for _, value := range []string{"", "2028-02-29", "2027-02-29", "true"} {
+		err := validateOperation(core.Operation{Kind: "task", Field: "rolledTo", Value: value})
+		if (err == nil) != (value == "" || value == "2028-02-29") {
+			t.Errorf("unexpected validation for %q: %v", value, err)
+		}
+	}
+}
+
 func TestRolloverOperation(t *testing.T) {
 	for _, value := range []string{"true", "false"} {
 		if err := validateOperation(core.Operation{Kind: "task", Field: "rollover", Value: value}); err != nil {

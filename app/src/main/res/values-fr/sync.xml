@@ -35,6 +35,7 @@
     <string name="sync_import_description">Ajoute les tâches et étiquettes d’une sauvegarde, y compris les anciennes sauvegardes Android. Les tâches existantes et votre connexion sont conservées.</string>
     <string name="sync_import_success">Tâches et étiquettes importées.</string>
     <string name="native_sync_status">Synchronisation en direct sur le réseau privé</string>
+    <string name="sync_field_rolled_to">Date de report</string>
     <string name="sync_field_rollover">Reporter au lendemain</string>
     <string name="sync_invalid_code">Code camille.studio refusé. Vérifiez le code et réessayez.</string>
     <string name="sync_other_workspace">Cet appareil contient déjà un autre espace privé.</string>

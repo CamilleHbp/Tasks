@@ -257,3 +257,34 @@ test("images survive backup and sync, and removal leaves other owners intact", (
   project(peer, local.records);
   assert.deepEqual(peer.tasks[0].images, [photos[0]]);
 });
+
+test("rollover date reaches another device and clears on rescheduling", () => {
+  const phone = initial(), desktop = initial();
+  commit(phone, [{ ...task(), dueDate: "2000-01-01", rollover: true }]);
+  assert.equal(phone.records[0].fields.rolledTo, undefined);
+  rollover(phone);
+  phone.outbox = [];
+  project(desktop, phone.records);
+  assert.equal(desktop.tasks[0].rolledTo, today());
+  commit(desktop, [{ ...desktop.tasks[0], title: "Edited" }]);
+  assert.deepEqual(desktop.outbox.map(op => op.field), ["title"]);
+  commit(desktop, [{ ...desktop.tasks[0], dueDate: "2099-01-01" }]);
+  assert.equal(desktop.outbox.find(op => op.field === "rolledTo")?.value, "");
+  project(phone, desktop.records);
+  assert.equal(phone.tasks[0].rolledTo, undefined);
+  assert.equal(phone.tasks[0].rollover, true);
+});
+
+test("legacy local rollover is queued just once and stale dates are ignored", () => {
+  const d = initial();
+  commit(d, [{ ...task(), dueDate: today(), rollover: true }]);
+  d.outbox = [];
+  d.tasks[0].rolledTo = today();
+  rollover(d);
+  rollover(d);
+  assert.deepEqual(d.outbox.map(op => op.field), ["rolledTo"]);
+  const remote = structuredClone(d.records);
+  remote[0].fields.dueDate[0].value = "2099-01-01";
+  project(d, remote);
+  assert.equal(d.tasks[0].rolledTo, undefined);
+});

@@ -18,7 +18,7 @@ func Config() core.Config {
 	return core.Config{Namespace: Namespace, Platforms: []string{"android", "macos", "windows", "linux"}, ValidateOperation: validateOperation, ValidateRecords: validateRecords}
 }
 
-var taskFields = " title details completed priority dueDate dueTime timeZone checklist recurrence rollover tags parentId deleted retracted createdAt "
+var taskFields = " title details completed priority dueDate dueTime timeZone checklist recurrence rollover rolledTo tags parentId deleted retracted createdAt "
 
 func validateOperation(op core.Operation) error {
 	invalid := func() error { return core.NewError("invalid_task", nil) }
@@ -86,7 +86,7 @@ func validateOperation(op core.Operation) error {
 		if err != nil || n < 0 || n > 4 {
 			return invalid()
 		}
-	case "dueDate":
+	case "dueDate", "rolledTo":
 		if op.Value != "" {
 			if _, err := time.Parse("2006-01-02", op.Value); err != nil {
 				return invalid()

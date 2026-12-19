@@ -207,6 +207,7 @@
   "rolledLastHint": "List tasks scheduled for today above those carried over from earlier days.",
   "rolloverDefault": "Roll over unfinished tasks by default",
   "rolloverDefaultHint": "Apply to new tasks. You can change this for each task. Missed tasks move to today when the app runs.",
+  "syncField_rolledTo": "Rolled over to",
   "syncField_rollover": "Roll over to tomorrow",
   "repeatEvery": "Every",
   "repeatUnit": "Repeat unit",

@@ -48,7 +48,8 @@ fun LocalSyncSnapshot.toWire(): WidgetSnapshot {
             normalized.timeZone, task.subtasks.map { ChecklistItem(it.id, it.content, it.isCompleted) },
             TaskRecurrence.decode(task.recurrence)?.takeIf { normalized.calendarDate.isNotEmpty() }?.let { Recurrence(it.frequency.name.lowercase(java.util.Locale.ROOT), it.interval, it.anchor) },
             images = task.images, createdAt = task.createdAtMillis ?: 0, deleted = task.syncDeleted, retracted = task.syncRetracted,
-            parentId = task.syncParent.ifEmpty { taskIds[task.recurrenceParentId].orEmpty() }, rollover = task.rollover)
+            parentId = task.syncParent.ifEmpty { taskIds[task.recurrenceParentId].orEmpty() }, rollover = task.rollover,
+            rolledTo = normalized.rolledTo)
     }, tags = tags.filter { !it.deleted }.map { TaskTag(it.id, it.name, "#%06X".format(java.util.Locale.ROOT, it.color and 0xffffff), it.icon) })
 }
 
@@ -64,7 +65,7 @@ fun WidgetSnapshot.toAndroid(previous: LocalSyncSnapshot): Pair<List<TaskEntity>
             dueTimeMinutes = task.dueTime.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it).let { time -> time.hour * 60 + time.minute } },
             subtasks = task.checklist.map { Subtask(it.title, it.completed, it.id) },
             recurrence = task.recurrence?.let { rule -> TaskRecurrence(RepeatFrequency.entries.first { it.name.equals(rule.frequency, true) }, rule.interval, rule.anchor).encode() },
-            rolledTo = previous.tasks.firstOrNull { it.syncId == task.id && it.rolledTo == task.dueDate }?.rolledTo.orEmpty(),
+            rolledTo = task.rolledTo.takeIf { it == task.dueDate }.orEmpty(),
             rollover = task.rollover ?: previous.tasks.firstOrNull { it.syncId == task.id }?.rollover ?: false,
             recurrenceParentId = ids[task.parentId], syncId = task.id, calendarDate = task.dueDate,
             timeZone = task.timeZone, syncParent = task.parentId, syncDeleted = task.deleted, syncRetracted = task.retracted)
