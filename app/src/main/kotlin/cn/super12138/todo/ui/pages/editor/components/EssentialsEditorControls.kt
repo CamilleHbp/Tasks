@@ -64,7 +64,7 @@ fun EditorPropertyRow(label: String, summary: String, @DrawableRes icon: Int,
 
 @Composable
 fun EditorSubtaskRow(item: Subtask, index: Int, enabled: Boolean, onChange: (String) -> Unit,
-    onCompleted: (Boolean) -> Unit, onNext: () -> Unit, imageAction: @Composable () -> Unit, onRemove: () -> Unit) {
+    onCompleted: (Boolean) -> Unit, onNext: () -> Unit) {
     val label = stringResource(R.string.task_subtask_label, index + 1)
     val checkLabel = stringResource(R.string.task_subtask_check, index + 1)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -77,17 +77,13 @@ fun EditorSubtaskRow(item: Subtask, index: Int, enabled: Boolean, onChange: (Str
             placeholder = { Text(label) }, colors = editorTextFieldColors(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { onNext() }),
-            modifier = Modifier.weight(1f).semantics { contentDescription = label }
+            modifier = Modifier.weight(1f).testTag("step-field-$index").semantics { contentDescription = label }
                 .onPreviewKeyEvent {
                     if (it.key == Key.Enter && !it.isShiftPressed) {
                         if (it.type == KeyEventType.KeyUp) onNext()
                         true
                     } else false
                 })
-        imageAction()
-        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.task_subtask_remove, index + 1))
-        }
     }
 }
 

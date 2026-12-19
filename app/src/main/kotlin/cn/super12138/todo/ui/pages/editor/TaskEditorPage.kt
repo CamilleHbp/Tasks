@@ -271,12 +271,19 @@ fun TaskEditorPage(
                     }
                 }
                 itemsIndexed(uiState.subtasks, key = { _, item -> item.id }) { index, item ->
-                    SortableStep(item, uiState.subtasks, index, listState, !uiState.isSaving, viewModel::moveSubtask) {
+                    SortableStep(item, uiState.subtasks, index, listState, !uiState.isSaving,
+                        move = viewModel::moveSubtask, onAddImage = viewModel::addImage,
+                        onRemove = {
+                            viewModel.removeSubtask(item.id)
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                if (snackbarHostState.showSnackbar(removedLabel, undoLabel,
+                                        withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreSubtask(item, index)
+                                }
+                            }
+                        }) {
                         EditorSubtaskRow(item, index, enabled = !uiState.isSaving,
-                            imageAction = {
-                                cn.super12138.todo.ui.components.TaskImages(emptyList(), item.id, item.content,
-                                    onAdd = viewModel::addImage, inline = true)
-                            },
                             onChange = { viewModel.updateSubtask(item.id, it) },
                             onCompleted = { viewModel.setSubtaskCompleted(item.id, it) },
                             onNext = {
@@ -285,16 +292,6 @@ fun TaskEditorPage(
                                     withFrameNanos { }
                                     composerFocus.requestFocus()
                                     keyboard?.show()
-                                }
-                            },
-                            onRemove = {
-                                viewModel.removeSubtask(item.id)
-                                scope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    if (snackbarHostState.showSnackbar(removedLabel, undoLabel,
-                                            withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-                                        viewModel.restoreSubtask(item, index)
-                                    }
                                 }
                             })
                     }

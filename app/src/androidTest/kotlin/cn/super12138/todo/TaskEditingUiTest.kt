@@ -300,6 +300,49 @@ class TaskEditingUiTest {
         compose.runOnIdle { assertEquals(2, model.uiState.value.subtasks.size) }
     }
 
+    @Test fun draggingGripMovesStepWithoutShowingActions() {
+        show()
+        compose.runOnIdle { model.addSubtasks("First\nSecond", pastedList = true) }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("step-grip-1"))
+        val grip = compose.onNodeWithTag("step-grip-0")
+        val distance = compose.onNodeWithTag("step-grip-1").fetchSemanticsNode().boundsInRoot.center.y -
+            grip.fetchSemanticsNode().boundsInRoot.center.y
+        grip.performTouchInput { swipe(center, center.copy(y = center.y + distance + 16f), 600) }
+        compose.waitUntil(3_000) { model.uiState.value.subtasks.first().content == "Second" }
+        compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_remove, 1)).assertDoesNotExist()
+    }
+
+    @Test fun multilineSubtaskCentersGripAndOffersActions() {
+        show()
+        compose.runOnIdle {
+            model.addSubtasks("Afficher la date de création des tâches reportées au lendemain et vérifier leur ordre dans la liste des tâches du jour.")
+        }
+        val grip = compose.onNodeWithTag("step-grip-0")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("step-grip-0"))
+        val check = compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_check, 1))
+        assertEquals(check.fetchSemanticsNode().boundsInRoot.center.y,
+            grip.fetchSemanticsNode().boundsInRoot.center.y, 1f)
+        compose.onNodeWithTag("step-actions-0").assertDoesNotExist()
+        compose.onNodeWithTag("step-field-0").performClick()
+        compose.waitForIdle()
+        android.os.SystemClock.sleep(800)
+        compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_remove, 1)).assertIsDisplayed()
+        capture("multiline")
+        compose.onNodeWithTag("subtask-composer").performScrollTo().performClick()
+        compose.onNodeWithTag("step-actions-0").assertDoesNotExist()
+    }
+
+    @Test fun frenchStepActionsAtLargeText() {
+        show(frenchDark = true)
+        compose.runOnIdle { model.addSubtasks("Préparer le compte rendu de la réunion\nEnvoyer les invitations", pastedList = true) }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("step-field-0"))
+        compose.onNodeWithTag("step-field-0").performClick()
+        compose.waitForIdle()
+        android.os.SystemClock.sleep(800)
+        compose.onNodeWithTag("step-actions-0").assertIsDisplayed()
+        capture("french-step")
+    }
+
     @Test fun enterAndPasteKeepComposerReadyAndUndoPreservesOtherSteps() {
         show()
         val composer = compose.onNodeWithTag("subtask-composer")
@@ -315,7 +358,9 @@ class TaskEditingUiTest {
         composer.performTextInput("Review savings goals")
         composer.performImeAction()
         capture("editor-checklist")
-        compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_remove, 1)).performScrollTo().performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("step-grip-0"))
+        compose.onNodeWithTag("step-field-0").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_remove, 1)).performClick()
         compose.onNodeWithText(context.getString(R.string.widget_undo)).performClick()
         compose.waitUntil(5_000) { model.uiState.value.subtasks.size == 2 }
         compose.runOnIdle { assertEquals("Check recurring charges", model.uiState.value.subtasks.first().content) }

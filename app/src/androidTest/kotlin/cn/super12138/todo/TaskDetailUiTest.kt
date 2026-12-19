@@ -170,9 +170,9 @@ class TaskDetailUiTest {
         compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_label, 2))
             .performScrollTo().performTextReplacement("Choose spring bulbs")
         compose.runOnIdle { keyboard?.hide() }
-        val remove = hasContentDescription(context.getString(R.string.task_subtask_remove, 3))
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(remove)
-        compose.onNode(remove).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("step-field-2"))
+        compose.onNode(hasTestTag("step-field-2")).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.task_subtask_remove, 3)).performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("subtask-composer"))
         compose.onNodeWithTag("subtask-composer").performScrollTo().performTextInput("Water the new beds")
         compose.onNodeWithTag("subtask-composer").performImeAction()
