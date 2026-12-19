@@ -651,6 +651,15 @@ export function TaskModal({
   const [stepChecked, setStepChecked] = useState(false);
   const [entryId, setEntryId] = useState(uuid);
   const composer = useRef<HTMLInputElement>(null);
+  const continueEntry = useRef(false);
+  React.useLayoutEffect(() => {
+    if (!continueEntry.current) return;
+    continueEntry.current = false;
+    const input = composer.current;
+    if (!input || input.disabled) return;
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "nearest" });
+  }, [entryId]);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
   const [preview, setPreview] = useState<{ image: TaskImage; label: string } | null>(null);
   const [reading, setReading] = useState(false);
@@ -1044,6 +1053,10 @@ export function TaskModal({
             }
             setError("");
             trigger.current = null;
+            if (e.key === "Enter" && input.hasAttribute("data-step") && !composer.current?.disabled) {
+              composer.current?.focus();
+              return;
+            }
             form.current?.focus({ preventScroll: true });
             if (!creating) setActive(null);
           }}
@@ -1263,7 +1276,7 @@ export function TaskModal({
                   } else if (stepText.trim() && !e.repeat) {
                     update({ ...draft, checklist: appendEntry(checklist) }, "");
                     clearEntry();
-                    requestAnimationFrame(() => composer.current?.scrollIntoView({ block: "nearest" }));
+                    continueEntry.current = true;
                     if (checklist.length === 499)
                       checklistHeading.current?.focus();
                   }

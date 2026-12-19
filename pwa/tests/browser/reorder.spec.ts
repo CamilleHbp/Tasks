@@ -7,10 +7,14 @@ for (const width of [1100, 360]) {
     await page.locator(width < 600 ? ".mobile-add" : ".new-task").click();
     await page.getByLabel("Title", { exact: true }).fill("Trip");
     const entry = page.getByRole("textbox", { name: "Add a step" });
+    await entry.click();
     for (let i = 1; i <= 25; i++) {
-      await entry.fill("Stop " + i);
-      await entry.press("Enter");
+      await page.keyboard.type("Stop " + i);
+      await page.keyboard.press("Enter");
+      await expect(entry).toBeFocused();
+      await expect(entry).toHaveValue("");
     }
+    await page.locator("[data-step]").last().press("Enter");
     await expect(entry).toBeFocused();
     await expect(entry).toBeInViewport({ ratio: 1 });
     const pane = page.locator(".modal-content");
@@ -31,5 +35,13 @@ for (const width of [1100, 360]) {
     await page.reload();
     await page.locator(".task-title").filter({hasText:"Trip"}).click();
     await expect(grips.nth(22)).toHaveAccessibleName(/Stop 24$/);
+    await entry.click();
+    for (const text of ["Museum", "Hotel"]) {
+      await page.keyboard.type(text);
+      await page.keyboard.press("Enter");
+      await expect(entry).toBeFocused();
+      await expect(entry).toHaveValue("");
+    }
+    await expect(grips.last()).toHaveAccessibleName(/Hotel$/);
   });
 }
