@@ -28,7 +28,7 @@ struct TaskSnapshot: Codable {
         // the single external directory granted by Widget.entitlements.
         guard let home = getpwuid(getuid())?.pointee.pw_dir else { return nil }
         return URL(fileURLWithPath: String(cString: home), isDirectory: true)
-            .appendingPathComponent("Library/Application Support/VerveTwoDoWidget", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/TasksWidget", isDirectory: true)
     }
     static func syncOverdue(in directory: URL?, now: Date) -> Bool {
         guard let path = directory?.appendingPathComponent("last-confirmed"),
@@ -40,7 +40,7 @@ struct TaskSnapshot: Codable {
     }
 
     static func read(from directory: URL? = TaskSnapshot.directory) -> TaskSnapshot {
-        let logger = Logger(subsystem: "studio.camille.vervetwodo.widgets.extension", category: "snapshot")
+        let logger = Logger(subsystem: "studio.camille.tasks.widgets.extension", category: "snapshot")
         do {
             guard let path = directory?.appendingPathComponent("snapshot.json") else {
                 throw CocoaError(.fileNoSuchFile)
@@ -70,7 +70,7 @@ struct CompleteTaskIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         guard let directory = TaskSnapshot.directory else {
-            throw NSError(domain: "VerveTwoDo", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Open Tasks Widgets to connect this widget.")])
+            throw NSError(domain: "Tasks", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Open Tasks Widgets to connect this widget.")])
         }
         struct Command: Encodable {
             let version = 1
@@ -88,7 +88,7 @@ struct CompleteTaskIntent: AppIntent {
         let name = String(format: "%013.0f-", Date().timeIntervalSince1970 * 1000) + id
         try JSONEncoder().encode(command).write(to: inbox.appendingPathComponent("\(name).json"), options: .atomic)
         WidgetToggleStore.record(taskID, completed: completed)
-        WidgetCenter.shared.reloadTimelines(ofKind: "studio.camille.vervetwodo.preview.tasks")
+        WidgetCenter.shared.reloadTimelines(ofKind: "studio.camille.tasks.widgets.list")
         return .result()
     }
 }
@@ -163,7 +163,7 @@ struct ChangeWidgetPageIntent: AppIntent {
     init(key: String, page: Int) { navigationKey = key; self.page = page }
     func perform() async throws -> some IntentResult {
         WidgetPageStore.write(page, key: navigationKey)
-        WidgetCenter.shared.reloadTimelines(ofKind: "studio.camille.vervetwodo.preview.tasks")
+        WidgetCenter.shared.reloadTimelines(ofKind: "studio.camille.tasks.widgets.list")
         return .result()
     }
 }
@@ -180,7 +180,7 @@ struct SetWidgetGroupCollapsedIntent: AppIntent {
     }
     func perform() async throws -> some IntentResult {
         WidgetPageStore.setCollapsed(collapsed, group: group, key: navigationKey)
-        WidgetCenter.shared.reloadTimelines(ofKind: "studio.camille.vervetwodo.preview.tasks")
+        WidgetCenter.shared.reloadTimelines(ofKind: "studio.camille.tasks.widgets.list")
         return .result()
     }
 }
@@ -232,13 +232,13 @@ struct TaskWidgetView: View {
                 }
                 Spacer()
                 if entry.snapshot.isAvailable {
-                    Link(destination: URL(string: "vervetwodo-widgets://sync")!) {
+                    Link(destination: URL(string: "tasks-widgets://sync")!) {
                         Image(systemName: "arrow.clockwise").frame(width: 24, height: 24)
                             .accessibilityLabel(Text("Sync now"))
                     }
                 }
                 if family != .systemSmall {
-                    Link(destination: URL(string: "vervetwodo-widgets://add")!) {
+                    Link(destination: URL(string: "tasks-widgets://add")!) {
                         Image(systemName: "plus").frame(width: 24, height: 24)
                             .accessibilityLabel(Text("Add task"))
                     }
@@ -247,7 +247,7 @@ struct TaskWidgetView: View {
             if !entry.snapshot.isAvailable {
                 // The whole disconnected widget leads to the connection settings (see widgetURL).
                 Text("Open Tasks Widgets to connect this widget.").font(.caption).foregroundStyle(.secondary)
-                Link(destination: URL(string: "vervetwodo-widgets://settings")!) {
+                Link(destination: URL(string: "tasks-widgets://settings")!) {
                     Text("Connect").font(.caption.weight(.semibold))
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color.accentColor.opacity(0.15), in: Capsule())
@@ -284,7 +284,7 @@ struct TaskWidgetView: View {
             }
             Spacer(minLength: 0)
             if entry.syncStalled {
-                Link(destination: URL(string: "vervetwodo-widgets://sync")!) {
+                Link(destination: URL(string: "tasks-widgets://sync")!) {
                     Label("Waiting to sync. Open Tasks Widgets.", systemImage: "arrow.triangle.2.circlepath")
                         .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -308,7 +308,7 @@ struct TaskWidgetView: View {
                 }.buttonStyle(.plain)
             }
         }
-        .widgetURL(!entry.snapshot.isAvailable ? URL(string: "vervetwodo-widgets://settings") : family == .systemSmall ? rows.compactMap(\.task).first.map { taskURL($0.id) } ?? URL(string: "vervetwodo-widgets://open") : URL(string: "vervetwodo-widgets://open"))
+        .widgetURL(!entry.snapshot.isAvailable ? URL(string: "tasks-widgets://settings") : family == .systemSmall ? rows.compactMap(\.task).first.map { taskURL($0.id) } ?? URL(string: "tasks-widgets://open") : URL(string: "tasks-widgets://open"))
     }
 
     func taskRow(_ task: TaskSnapshot.TaskRow) -> some View {
@@ -356,7 +356,7 @@ struct TaskWidgetView: View {
 
     func taskURL(_ id: String) -> URL {
         var url = URLComponents()
-        url.scheme = "vervetwodo-widgets"; url.host = "task"
+        url.scheme = "tasks-widgets"; url.host = "task"
         url.queryItems = [URLQueryItem(name: "id", value: id)]
         return url.url!
     }
@@ -596,7 +596,7 @@ extension TaskEntry {
 }
 
 struct VerveTaskWidget: Widget {
-    let kind = "studio.camille.vervetwodo.preview.tasks"
+    let kind = "studio.camille.tasks.widgets.list"
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: CollectionIntent.self, provider: CollectionProvider()) { TaskWidgetView(entry: $0) }
             .configurationDisplayName("Tasks")

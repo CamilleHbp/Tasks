@@ -6,7 +6,7 @@
 set -eu
 
 server="https://download.camille.studio"
-bundle_id="studio.camille.vervetwodo.widgets"
+bundle_id="studio.camille.tasks.widgets"
 app_name="Tasks Widgets.app"
 
 case "$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p)" in
@@ -20,7 +20,7 @@ fail() { say "$1" "$2" >&2; exit 1; }
 major=$(sw_vers -productVersion | cut -d. -f1)
 [ "$major" -ge 14 ] || fail "Tasks Widgets requires macOS 14 or later." "Widgets Tâches nécessite macOS 14 ou une version ultérieure."
 
-work=$(mktemp -d -t vervetwodo-widgets)
+work=$(mktemp -d -t tasks-widgets)
 trap 'rm -rf "$work"' EXIT
 
 say "Downloading Tasks Widgets…" "Téléchargement de Widgets Tâches…"
@@ -54,10 +54,10 @@ new="$work/app/$app_name"
 
 say "Installing Tasks Widgets ${version}…" "Installation de Widgets Tâches ${version}…"
 osascript -e "tell application id \"$bundle_id\" to quit" >/dev/null 2>&1 || true
-process='(Tasks Widgets|VerveTwoDo Widgets)\.app/Contents/MacOS/VerveTwoDoWidgets'
+process='(Tasks Widgets|VerveTwoDo Widgets)\.app/Contents/MacOS/(TasksWidgets|VerveTwoDoWidgets)'
 for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "$process" >/dev/null || break; sleep 1; done
 pkill -f "$process" 2>/dev/null || true
-target=$("$new/Contents/MacOS/VerveTwoDoWidgets" --install-bundle) ||
+target=$("$new/Contents/MacOS/TasksWidgets" --install-bundle) ||
   fail "Tasks Widgets could not be installed." "Widgets Tâches n’a pas pu être installé."
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$target"
 for extension in "$target"/Contents/PlugIns/*.appex; do pluginkit -a "$extension" 2>/dev/null || true; done

@@ -4,12 +4,17 @@ import Darwin
 enum BundleInstallation {
     static let name = "Tasks Widgets.app"
     static let legacyName = "VerveTwoDo Widgets.app"
-    static let identifier = "studio.camille.vervetwodo.widgets"
+    static let identifier = "studio.camille.tasks.widgets"
+
+    static func isOurApp(_ url: URL) -> Bool {
+        guard let id = Bundle(url: url)?.bundleIdentifier else { return false }
+        return id == identifier || id == "studio.camille.vervetwodo.widgets"
+    }
 
     static func folder(system: URL, user: URL) -> URL {
         for folder in [system, user] {
             for filename in [name, legacyName] {
-                if Bundle(url: folder.appendingPathComponent(filename))?.bundleIdentifier == identifier {
+                if isOurApp(folder.appendingPathComponent(filename)) {
                     return folder
                 }
             }
@@ -38,7 +43,7 @@ enum BundleInstallation {
         try fm.copyItem(at: source.resolvingSymlinksInPath(), to: candidate)
         let replacing = fm.fileExists(atPath: target.path)
         if replacing {
-            guard Bundle(url: target)?.bundleIdentifier == identifier,
+            guard isOurApp(target),
                   (try target.resourceValues(forKeys: [.isSymbolicLinkKey])).isSymbolicLink != true
             else { throw CocoaError(.fileWriteFileExists) }
         }
@@ -47,7 +52,7 @@ enum BundleInstallation {
         guard renamex_np(candidate.path, target.path, flags) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-        if Bundle(url: legacy)?.bundleIdentifier == identifier {
+        if isOurApp(legacy) {
             try fm.moveItem(at: legacy, to: staging.appendingPathComponent(legacyName))
         }
         return target

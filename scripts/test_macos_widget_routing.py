@@ -94,7 +94,7 @@ Bundle.installed[archived.path] = Router.pakeBundleID
 workspace.candidates = [archived]
 Router.open(.open)
 assert(workspace.opened == ["web+vervetwodo://open"], "Ignore wrong identities and archived apps")
-assert(Router.action(URL(string: "vervetwodo-widgets://task?id=invalid")!) == nil)
+assert(Router.action(URL(string: "tasks-widgets://task?id=invalid")!) == nil)
 print("PASS: Pake/PWA/browser order, preferences, launch failures and app identity checks")
 '''
         router = router.replace("import AppKit", "").replace("UserDefaults.standard", "TestDefaults.standard")

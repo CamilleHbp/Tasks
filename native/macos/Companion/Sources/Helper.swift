@@ -35,8 +35,8 @@ final class Helper: ObservableObject {
     static let support = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support", isDirectory: true)
     /// Read-only for the sandboxed widget via Widget.entitlements; keep in sync with TaskSnapshot.directory.
-    static let widgetDirectory = support.appendingPathComponent("VerveTwoDoWidget", isDirectory: true)
-    static let dataDirectory = support.appendingPathComponent("VerveTwoDo Widgets", isDirectory: true)
+    static let widgetDirectory = support.appendingPathComponent("TasksWidget", isDirectory: true)
+    static let dataDirectory = support.appendingPathComponent("Tasks Widgets", isDirectory: true)
 
     private var process: Process?
     private var input: FileHandle?
@@ -46,7 +46,7 @@ final class Helper: ObservableObject {
     private var publishedConfirmation: Int64?
 
     func start() {
-        guard !stopping, process == nil, let executable = Bundle.main.url(forResource: "vervetwodo-widget-helper", withExtension: nil) else { return }
+        guard !stopping, process == nil, let executable = Bundle.main.url(forResource: "tasks-widget-helper", withExtension: nil) else { return }
         let process = Process()
         process.executableURL = executable
         process.arguments = ["--data-dir", Self.dataDirectory.path, "--widget-dir", Self.widgetDirectory.path, "--platform", "macos"]

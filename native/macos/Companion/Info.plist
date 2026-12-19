@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>studio.camille.vervetwodo.widgets</string>
-<key>CFBundleExecutable</key><string>VerveTwoDoWidgets</string>
+<key>CFBundleIdentifier</key><string>studio.camille.tasks.widgets</string>
+<key>CFBundleExecutable</key><string>TasksWidgets</string>
 <key>CFBundleName</key><string>Tasks Widgets</string>
 <key>CFBundleDisplayName</key><string>Tasks Widgets</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>113</string>
-<key>CFBundleShortVersionString</key><string>1.0.13</string>
+<key>CFBundleVersion</key><string>114</string>
+<key>CFBundleShortVersionString</key><string>1.0.14</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
 <key>CFBundleAllowMixedLocalizations</key><true/>
@@ -17,7 +17,7 @@
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>CFBundleURLTypes</key><array><dict>
-<key>CFBundleURLName</key><string>studio.camille.vervetwodo.widgets</string>
-<key>CFBundleURLSchemes</key><array><string>vervetwodo-widgets</string></array>
+<key>CFBundleURLName</key><string>studio.camille.tasks.widgets</string>
+<key>CFBundleURLSchemes</key><array><string>tasks-widgets</string></array>
 </dict></array>
 </dict></plist>

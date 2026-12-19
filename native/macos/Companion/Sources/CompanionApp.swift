@@ -80,6 +80,13 @@ enum CompanionMain {
             }
             return
         }
+        do {
+            try TasksMigration.run(support: Helper.support)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.runModal()
+            exit(1)
+        }
         CompanionApp.main()
     }
 }

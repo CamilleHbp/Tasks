@@ -11,13 +11,13 @@ enum OpenTarget: String, CaseIterable, Identifiable {
 
 /// Opens the Pake wrapper, then the installed PWA, then the default browser.
 enum Router {
-    static let pakeBundleID = "studio.camille.pake.vervetwodo"
+    static let pakeBundleID = "studio.camille.pake.tasks"
     static let webOrigin = "https://tasks.camille.studio"
 
     enum Action: Equatable { case open, add, task(String), settings, sync }
 
     static func action(_ url: URL) -> Action? {
-        guard url.scheme == "vervetwodo-widgets", url.absoluteString.count <= 4096 else { return nil }
+        guard url.scheme == "tasks-widgets", url.absoluteString.count <= 4096 else { return nil }
         switch url.host {
         case "open": return .open
         case "add": return .add

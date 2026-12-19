@@ -11,7 +11,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "native/macos"
-OUT = ROOT / "build/widgets/macos"
+OUT = ROOT / "build/widgets/macos-tasks"
 ARCHS = ("arm64", "x86_64")
 
 
@@ -36,7 +36,7 @@ def build_helper(work):
         subprocess.run(["go", "build", "-trimpath", "-ldflags=-s -w", "-o", str(output), "."],
                        cwd=ROOT / "native/widget-helper", env=env, check=True)
         parts.append(output)
-    helper = work / "vervetwodo-widget-helper"
+    helper = work / "tasks-widget-helper"
     run("lipo", "-create", *parts, "-output", helper)
     return helper
 
@@ -48,10 +48,10 @@ def build_companion(work):
     sources = sorted((SOURCE / "Companion/Sources").glob("*.swift"))
     for arch in ARCHS:
         output = work / f"companion-{arch}"
-        run("xcrun", "--sdk", "macosx", "swiftc", "-plugin-path", plugins, "-parse-as-library", "-O", "-target", f"{arch}-apple-macos14.0", "-module-name", "VerveTwoDoWidgets",
+        run("xcrun", "--sdk", "macosx", "swiftc", "-plugin-path", plugins, "-parse-as-library", "-O", "-target", f"{arch}-apple-macos14.0", "-module-name", "TasksWidgets",
             "-module-cache-path", work / "swift-cache", *sources, "-o", output)
         parts.append(output)
-    binary = work / "VerveTwoDoWidgets"
+    binary = work / "TasksWidgets"
     run("lipo", "-create", *parts, "-output", binary)
     return binary
 
@@ -106,26 +106,26 @@ def main():
     (contents / "PlugIns").mkdir()
     resources = contents / "Resources"
     resources.mkdir()
-    shutil.copyfile(build_companion(work), contents / "MacOS/VerveTwoDoWidgets")
-    (contents / "MacOS/VerveTwoDoWidgets").chmod(0o755)
+    shutil.copyfile(build_companion(work), contents / "MacOS/TasksWidgets")
+    (contents / "MacOS/TasksWidgets").chmod(0o755)
     shutil.copyfile(SOURCE / "Companion/Info.plist", contents / "Info.plist")
     set_version(contents / "Info.plist", args.version, args.build)
     for locale in ("en", "fr"):
         shutil.copytree(SOURCE / f"Companion/Resources/{locale}.lproj", resources / f"{locale}.lproj")
     shutil.copyfile(build_icon(work), resources / "AppIcon.icns")
-    helper = resources / "vervetwodo-widget-helper"
+    helper = resources / "tasks-widget-helper"
     shutil.copyfile(build_helper(work), helper)
     helper.chmod(0o755)
     extension = contents / "PlugIns/VerveWidgets.appex"
     shutil.copytree(build_extension(work), extension)
     set_version(extension / "Contents/Info.plist", args.version, args.build)
 
-    run("codesign", "--force", "--sign", args.identity, "--options", "runtime", "--identifier", "studio.camille.vervetwodo.widgets.helper", helper)
+    run("codesign", "--force", "--sign", args.identity, "--options", "runtime", "--identifier", "studio.camille.tasks.widgets.helper", helper)
     run("codesign", "--force", "--sign", args.identity, "--entitlements", SOURCE / "Widget.entitlements", extension)
     run("codesign", "--force", "--sign", args.identity, app)
     run("codesign", "--verify", "--deep", "--strict", app)
 
-    archive = OUT / f"vervetwodo-widgets-{args.version}-macos-universal.zip"
+    archive = OUT / f"tasks-widgets-{args.version}-macos-universal.zip"
     # Released updaters and installers resolve the old top-level name before verifying and
     # copying it with ditto. A relative link lets them consume the same signed bundle.
     payload = work / "archive"
@@ -137,8 +137,8 @@ def main():
     print(f"{archive}\nsize {archive.stat().st_size}\nsha256 {digest}")
 
     if args.install:
-        subprocess.run(["pkill", "-x", "VerveTwoDoWidgets"])
-        destination = pathlib.Path(subprocess.check_output([contents / "MacOS/VerveTwoDoWidgets", "--install-bundle"], text=True).strip())
+        subprocess.run(["pkill", "-x", "TasksWidgets"])
+        destination = pathlib.Path(subprocess.check_output([contents / "MacOS/TasksWidgets", "--install-bundle"], text=True).strip())
         run("pluginkit", "-a", destination / "Contents/PlugIns/VerveWidgets.appex")
         run("open", destination)
 

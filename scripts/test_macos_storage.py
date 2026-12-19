@@ -56,9 +56,9 @@ struct Checks {
         self.assertNotIn('com.apple.security.application-groups', host)
         self.assertTrue(widget['com.apple.security.app-sandbox'])
         self.assertEqual(widget['com.apple.security.temporary-exception.files.home-relative-path.read-only'],
-                         ['/Library/Application Support/VerveTwoDoWidget/'])
+                         ['/Library/Application Support/TasksWidget/'])
         self.assertEqual(widget['com.apple.security.temporary-exception.files.home-relative-path.read-write'],
-                         ['/Library/Application Support/VerveTwoDoWidget/commands/'])
+                         ['/Library/Application Support/TasksWidget/commands/'])
 
 
 if __name__ == '__main__':

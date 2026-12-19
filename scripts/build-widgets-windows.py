@@ -3,7 +3,7 @@
 
 On Windows it packs and signs with makeappx and signtool; elsewhere with scripts/msix.py and
 osslsigncode. The signing certificate stays outside the repository: VERVE_WIDGETS_PFX, by default
-~/Library/Application Support/VerveTwoDo Signing/vervetwodo-widgets.pfx, with its password in
+~/Library/Application Support/Tasks Signing/tasks-widgets.pfx, with its password in
 VERVE_WIDGETS_PFX_PASSWORD or the macOS Keychain item "vervetwodo-widgets-signing". Every release
 must be signed with the same certificate, or installed copies cannot update themselves.
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import msix  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_PFX = pathlib.Path.home() / "Library/Application Support/VerveTwoDo Signing/vervetwodo-widgets.pfx"
+DEFAULT_PFX = pathlib.Path.home() / "Library/Application Support/Tasks Signing/tasks-widgets.pfx"
 SOURCE = ROOT / "native/windows/Companion"
 SETUP = ROOT / "native/windows/Setup"
 OUT = ROOT / "build/widgets/windows"

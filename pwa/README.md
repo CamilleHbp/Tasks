@@ -4,7 +4,7 @@ Open your [self-hosted Tasks site](https://github.com/CamilleHbp/sync-core/blob/
 
 ## Plan a day
 
-Give a task a due date to see it in **Agenda**. Open the task to write Markdown notes, set its priority or break it into checklist steps. For a repeating task, choose a daily, weekly, monthly or yearly schedule. Turn on carry-forward for unfinished work you want to see the following day.
+Give a task a due date to see it in **Tasks**. Open the task to write Markdown notes, set its priority or break it into checklist steps. For a repeating task, choose a daily, weekly, monthly or yearly schedule. Turn on carry-forward for unfinished work you want to see the following day.
 
 Use **My collection** to keep your own date range, tag filters and sort order. **Favorites** is a shortcut to individual tasks. Deleting a tag keeps the tasks that used it.
 

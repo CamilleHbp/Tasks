@@ -48,12 +48,21 @@ do {
             folder = system if placement == "system" else user
             run("ditto", "-x", "-k", previous, folder)
             old = folder / LEGACY
+            # 1.0.13 ships the canonical app and a compatibility symlink.
+            # Exercise that real layout for user installs and model the physical
+            # old-name bundle separately for the pre-rename installer.
+            if placement == "system" and old.is_symlink():
+                assert old.resolve() == folder / CANONICAL
+                old.unlink()
+                (folder / CANONICAL).rename(old)
             old_info, new_info = info(old), info(new)
-            for key in ("CFBundleIdentifier", "CFBundleExecutable", "CFBundleURLTypes"):
-                assert old_info[key] == new_info[key]
+            assert old_info["CFBundleIdentifier"] == "studio.camille.vervetwodo.widgets"
+            assert new_info["CFBundleIdentifier"] == "studio.camille.tasks.widgets"
+            assert new_info["CFBundleExecutable"] == "TasksWidgets"
+            assert new_info["CFBundleURLTypes"][0]["CFBundleURLSchemes"] == ["tasks-widgets"]
             assert int(old_info["CFBundleVersion"]) < int(new_info["CFBundleVersion"])
             plugin = "Contents/PlugIns/VerveWidgets.appex"
-            assert info(old / plugin)["CFBundleIdentifier"] == info(new / plugin)["CFBundleIdentifier"]
+            assert info(new / plugin)["CFBundleIdentifier"] == "studio.camille.tasks.widgets.extension"
             if placement == "system":
                 # 1.0.12's detached updater moves its old bundle aside, then uses ditto
                 # on the old top-level name and relaunches that installed path.
