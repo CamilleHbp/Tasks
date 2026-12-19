@@ -121,7 +121,8 @@ kotlin {
 }
 
 dependencies {
-    implementation(files("libs/camille-updater-1.0.5.aar"))
+    implementation("androidx.lifecycle:lifecycle-process:2.11.0")
+    implementation(files("libs/camille-updater-1.0.7.aar"))
     implementation(project(":shared"))
     implementation(files(layout.buildDirectory.file("generated/sync/vervesync.aar")).builtBy(buildSyncNative))
 
