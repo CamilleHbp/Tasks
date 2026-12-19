@@ -15,6 +15,7 @@ test("task and checklist images persist independently and can be removed", async
     await expect(page.getByRole("img", { name: "Image 1 · " + owner })).toBeVisible();
   }
   await page.getByRole("button", { name: "Create task", exact: true }).last().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await page.locator(".task-title").filter({ hasText: "Garden plan" }).click();
   await expect(page.locator(".task-thumbnail")).toHaveCount(2);

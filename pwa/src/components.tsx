@@ -743,7 +743,18 @@ export function TaskModal({
     }
   }, [active]);
   const patch = (p: Partial<Task>) => update({ ...draft, ...p });
+  function imageButton(step: string, owner: string) {
+    return (
+      <button type="button" className="attach-image" title={t("addImage")} aria-label={t("addImage") + " · " + owner}
+        disabled={reading} onClick={() => { imageOwner.current = step; fileInput.current?.click(); }}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 7"/>
+        </svg>{!step && t("addImage")}
+      </button>
+    );
+  }
   function imageStrip(step: string, owner: string) {
+    if (step && !draft.images?.some(image => image.step === step)) return null;
     return <div className="task-images">
       {(draft.images ?? []).filter(i => i.step === step).map((image, index) => {
         const label = t("imageLabel").replace("%d", String(index + 1)) + " · " + owner;
@@ -751,12 +762,7 @@ export function TaskModal({
           <img alt={label} src={"data:image/webp;base64," + image.data}/>
         </button>;
       })}
-      <button type="button" className="attach-image" aria-label={t("addImage") + " · " + owner}
-        disabled={reading} onClick={() => { imageOwner.current = step; fileInput.current?.click(); }}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-          <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 7"/>
-        </svg>{t("addImage")}
-      </button>
+      {!step && imageButton(step, owner)}
     </div>;
   }
   async function createTask() {
@@ -792,11 +798,108 @@ export function TaskModal({
     patch({
       checklist: draft.checklist.map((s) => (s.id === id ? { ...s, ...p } : s)),
     });
-  const move = (index: number, by: number) => {
-    const steps = [...draft.checklist];
-    [steps[index], steps[index + by]] = [steps[index + by], steps[index]];
+  const [controls, setControls] = useState<string | null>(null);
+  const drag = useRef<{ start: number; y: number; frame: number; target: number; moved: boolean } | null>(null);
+  useEffect(() => () => { if (drag.current) cancelAnimationFrame(drag.current.frame); }, []);
+
+  function move(index: number, target: number) {
+    if (index === target || !checklist[target]) return;
+    const steps = [...checklist];
+    const [item] = steps.splice(index, 1);
+    steps.splice(target, 0, item);
     patch({ checklist: steps });
-  };
+    requestAnimationFrame(() => form.current?.querySelectorAll(".step-grip")[target]?.scrollIntoView({ block: "nearest" }));
+  }
+
+  function moveControls(i: number) {
+    return controls === checklist[i].id && <div className="step-actions">
+      <button
+        type="button"
+        disabled={!i}
+        aria-label={t("moveUp")}
+        onClick={() => move(i, i - 1)}
+      >
+        <ChecklistIcon action="up" />
+      </button>
+      <button
+        type="button"
+        disabled={i === draft.checklist.length - 1}
+        aria-label={t("moveDown")}
+        onClick={() => move(i, i + 1)}
+      >
+        <ChecklistIcon action="down" />
+      </button>
+    </div>;
+  }
+
+  function stopDrag() {
+    if (drag.current) cancelAnimationFrame(drag.current.frame);
+    form.current?.querySelector(".step-row.dragging")?.classList.remove("dragging");
+    form.current?.querySelector("[data-drop]")?.removeAttribute("data-drop");
+  }
+
+  function grip(index: number) {
+    const item = checklist[index];
+    const label = t("reorderStep") + " · " + (item.title || index + 1);
+    return <button type="button" className="step-grip" title={label} aria-label={label}
+      aria-expanded={controls === item.id}
+      onClick={e => {
+        if (!e.detail || !drag.current?.moved) setControls(controls === item.id ? null : item.id);
+      }}
+      onKeyDown={e => {
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          move(index, index + (e.key === "ArrowUp" ? -1 : 1));
+        }
+      }}
+      onPointerDown={e => {
+        if (e.button !== 0 || !e.isPrimary || checklist.length < 2) return;
+        const handle = e.currentTarget;
+        const pane = handle.closest<HTMLElement>(".modal-content")!;
+        const rows = Array.from(pane.querySelectorAll<HTMLElement>(".step-row"));
+        const start = e.clientY;
+        const state = { start, y: start, frame: 0, target: index, moved: false };
+        drag.current = state;
+        handle.setPointerCapture(e.pointerId);
+        function track() {
+          if (state.moved) {
+            const bounds = pane.getBoundingClientRect();
+            if (state.y < bounds.top + 36) pane.scrollTop -= 9;
+            else if (state.y > bounds.bottom - 36) pane.scrollTop += 9;
+            const target = rows.findIndex(row => row.getBoundingClientRect().bottom > state.y);
+            rows[state.target].removeAttribute("data-drop");
+            state.target = target < 0 ? rows.length - 1 : target;
+            if (state.target !== index) rows[state.target].dataset.drop = state.target < index ? "before" : "after";
+          }
+          state.frame = requestAnimationFrame(track);
+        }
+        track();
+      }}
+      onPointerMove={e => {
+        const state = drag.current;
+        if (!state || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        if (Math.abs(state.start - e.clientY) > 3) {
+          state.moved = true;
+          e.currentTarget.closest(".step-row")?.classList.add("dragging");
+        }
+        state.y = e.clientY;
+      }}
+      onPointerUp={e => {
+        const state = drag.current;
+        if (!state || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        stopDrag();
+        if (state.moved) {
+          const rows = Array.from(form.current!.querySelectorAll(".step-row"));
+          const target = rows.findIndex(row => row.getBoundingClientRect().bottom > e.clientY);
+          move(index, target < 0 ? rows.length - 1 : target);
+        }
+      }}
+      onLostPointerCapture={stopDrag}>
+        <svg width="20" height="24" viewBox="0 0 20 24" fill="currentColor" aria-hidden="true">
+        {[6,12,18].map(y => <g key={y}><circle cx="7" cy={y} r="1.6"/><circle cx="13" cy={y} r="1.6"/></g>)}
+      </svg>
+    </button>;
+  }
   const showing = (field: FieldName) => creating || active === field;
   function opener(
     field: FieldName,
@@ -1037,7 +1140,8 @@ export function TaskModal({
                 <>
                   <div className="steps">
                     {draft.checklist.map((s, i) => (
-                      <div key={s.id}><div className="step">
+                      <div className="step-row" key={s.id}><div className="step">
+                        {grip(i)}
                         <div className="step-field">
                           <label className="step-check">
                             <input
@@ -1063,22 +1167,7 @@ export function TaskModal({
                           />
                         </div>
                         <div className="step-actions">
-                          <button
-                            type="button"
-                            disabled={!i}
-                            aria-label={t("moveUp")}
-                            onClick={() => move(i, -1)}
-                          >
-                            <ChecklistIcon action="up" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={i === draft.checklist.length - 1}
-                            aria-label={t("moveDown")}
-                            onClick={() => move(i, 1)}
-                          >
-                            <ChecklistIcon action="down" />
-                          </button>
+                          {imageButton(s.id, s.title)}
                           <button
                             type="button"
                             aria-label={t("remove")}
@@ -1094,15 +1183,16 @@ export function TaskModal({
                             <ChecklistIcon action="remove" />
                           </button>
                         </div>
-                      </div>{imageStrip(s.id, s.title)}</div>
+                      </div>{moveControls(i)}{imageStrip(s.id, s.title)}</div>
                     ))}
                   </div>
                 </>,
               )
             ) : (
               <>
-                {draft.checklist.map((s) => (
-                  <div key={s.id}><div className="inline-step">
+                {draft.checklist.map((s, i) => (
+                  <div className="step-row" key={s.id}><div className="inline-step">
+                    {grip(i)}
                     <label className="step-check">
                       <input
                         type="checkbox"
@@ -1127,7 +1217,8 @@ export function TaskModal({
                       s.title,
                       s.id,
                     )}
-                  </div>{imageStrip(s.id, s.title)}</div>
+                    {imageButton(s.id, s.title)}
+                  </div>{moveControls(i)}{imageStrip(s.id, s.title)}</div>
                 ))}
               </>
             )}
@@ -1172,6 +1263,7 @@ export function TaskModal({
                   } else if (stepText.trim() && !e.repeat) {
                     update({ ...draft, checklist: appendEntry(checklist) }, "");
                     clearEntry();
+                    requestAnimationFrame(() => composer.current?.scrollIntoView({ block: "nearest" }));
                     if (checklist.length === 499)
                       checklistHeading.current?.focus();
                   }

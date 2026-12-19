@@ -324,6 +324,7 @@
   "rateLimited": "Too many attempts. Wait one minute and try again.",
   "selectNone": "Clear selection",
   "selected": "selected",
+  "reorderStep": "Reorder step",
   "moveUp": "Move up",
   "moveDown": "Move down",
   "status": "Status",

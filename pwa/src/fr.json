@@ -324,6 +324,7 @@
   "rateLimited": "Trop de tentatives. Attendez une minute et réessayez.",
   "selectNone": "Effacer la sélection",
   "selected": "sélectionnées",
+  "reorderStep": "Réorganiser l’étape",
   "moveUp": "Monter",
   "moveDown": "Descendre",
   "status": "État",
