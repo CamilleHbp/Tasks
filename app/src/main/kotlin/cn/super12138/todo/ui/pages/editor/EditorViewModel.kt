@@ -155,6 +155,12 @@ class EditorViewModel(
     fun setSubtaskCompleted(id: String, completed: Boolean) = edit { state ->
         state.copy(subtasks = state.subtasks.map { if (it.id == id) it.copy(isCompleted = completed) else it })
     }
+    fun moveSubtask(id: String, target: Int) = edit { state ->
+        val from = state.subtasks.indexOfFirst { it.id == id }
+        if (from < 0 || target !in state.subtasks.indices || from == target) state
+        else state.copy(subtasks = state.subtasks.toMutableList().apply { add(target, removeAt(from)) })
+    }
+
     fun removeSubtask(id: String) = edit { state ->
         state.copy(subtasks = state.subtasks.filterNot { it.id == id })
     }

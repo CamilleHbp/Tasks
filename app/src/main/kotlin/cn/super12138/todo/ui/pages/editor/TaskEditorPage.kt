@@ -120,9 +120,19 @@ fun TaskEditorPage(
     }
 
     fun addSteps(text: String = uiState.subtaskDraft, pastedList: Boolean = false) {
+        val previousCount = uiState.subtasks.size
         val added = viewModel.addSubtasks(text, pastedList)
-        composerFocus.requestFocus()
-        keyboard?.show()
+        if (added.isNotEmpty()) scope.launch {
+            val target = 3 + previousCount + added.size
+            withFrameNanos { }
+            if (listState.layoutInfo.visibleItemsInfo.none { it.key == "subtask-composer" && it.index == target }) {
+                listState.scrollToItem(target)
+            }
+            withFrameNanos { }
+            if (listState.layoutInfo.visibleItemsInfo.none { it.key == "subtask-composer" }) return@launch
+            composerFocus.requestFocus()
+            keyboard?.show()
+        }
         if (added.size > 1) scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             if (snackbarHostState.showSnackbar(pastedLabel, undoLabel,
@@ -261,28 +271,37 @@ fun TaskEditorPage(
                     }
                 }
                 itemsIndexed(uiState.subtasks, key = { _, item -> item.id }) { index, item ->
-                    EditorSubtaskRow(item, index, enabled = !uiState.isSaving,
-                        onChange = { viewModel.updateSubtask(item.id, it) },
-                        onCompleted = { viewModel.setSubtaskCompleted(item.id, it) },
-                        onNext = {
-                            scope.launch {
-                                listState.scrollToItem(3 + uiState.subtasks.size)
-                                withFrameNanos { }
-                                composerFocus.requestFocus()
-                                keyboard?.show()
-                            }
-                        },
-                        onRemove = {
-                            viewModel.removeSubtask(item.id)
-                            scope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                if (snackbarHostState.showSnackbar(removedLabel, undoLabel,
-                                        withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-                                    viewModel.restoreSubtask(item, index)
+                    SortableStep(item, uiState.subtasks, index, listState, !uiState.isSaving, viewModel::moveSubtask) {
+                        EditorSubtaskRow(item, index, enabled = !uiState.isSaving,
+                            imageAction = {
+                                cn.super12138.todo.ui.components.TaskImages(emptyList(), item.id, item.content,
+                                    onAdd = viewModel::addImage, inline = true)
+                            },
+                            onChange = { viewModel.updateSubtask(item.id, it) },
+                            onCompleted = { viewModel.setSubtaskCompleted(item.id, it) },
+                            onNext = {
+                                scope.launch {
+                                    listState.scrollToItem(3 + uiState.subtasks.size)
+                                    withFrameNanos { }
+                                    composerFocus.requestFocus()
+                                    keyboard?.show()
                                 }
-                            }
-                        })
-                    cn.super12138.todo.ui.components.TaskImages(uiState.images, item.id, item.content, viewModel::addImage, viewModel::removeImage)
+                            },
+                            onRemove = {
+                                viewModel.removeSubtask(item.id)
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    if (snackbarHostState.showSnackbar(removedLabel, undoLabel,
+                                            withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                                        viewModel.restoreSubtask(item, index)
+                                    }
+                                }
+                            })
+                    }
+                    if (uiState.images.any { it.step == item.id }) {
+                        cn.super12138.todo.ui.components.TaskImages(uiState.images, item.id, item.content,
+                            onRemove = viewModel::removeImage)
+                    }
                 }
                 item(key = "subtask-composer") {
                     SubtaskComposer(

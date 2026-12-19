@@ -73,7 +73,7 @@ private fun decodeAttachment(bytes: ByteArray, sample: Int = 1): Bitmap? {
 
 @Composable
 fun TaskImages(images: List<TaskImage>, step: String, owner: String, onAdd: ((TaskImage) -> Unit)? = null,
-               onRemove: ((String) -> Unit)? = null) {
+               onRemove: ((String) -> Unit)? = null, inline: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
@@ -92,7 +92,7 @@ fun TaskImages(images: List<TaskImage>, step: String, owner: String, onAdd: ((Ta
         }
     }
     val owned = images.filter { it.step == step }
-    if (owned.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (!inline && owned.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         owned.forEachIndexed { index, image ->
             val bytes = remember(image.data) { runCatching { Base64.decode(image.data, Base64.DEFAULT) }.getOrNull() }
             val thumb = remember(bytes) { bytes?.let { decodeAttachment(it, 4) } }
@@ -100,10 +100,18 @@ fun TaskImages(images: List<TaskImage>, step: String, owner: String, onAdd: ((Ta
                 Modifier.size(72.dp).clip(MaterialTheme.shapes.small).clickable { selected = image }, contentScale = ContentScale.Crop)
         }
     }
-    if (onAdd != null) TextButton(onClick = { picker.launch("image/*") }, enabled = !loading) {
+    if (inline && onAdd != null) {
+        IconButton(onClick = { failed = false; picker.launch("image/*") }, enabled = !loading) {
+            Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_step_image),
+                stringResource(if (loading) R.string.task_image_loading else R.string.task_image_add) + " · " + owner)
+        }
+    } else if (onAdd != null) TextButton(onClick = { picker.launch("image/*") }, enabled = !loading) {
         Text(stringResource(if (loading) R.string.task_image_loading else R.string.task_image_add))
     }
-    if (failed) Text(stringResource(R.string.task_image_invalid), color = MaterialTheme.colorScheme.error)
+    if (failed && inline) AlertDialog(onDismissRequest = { failed = false },
+        text = { Text(stringResource(R.string.task_image_invalid)) },
+        confirmButton = { TextButton(onClick = { failed = false }) { Text(stringResource(android.R.string.ok)) } })
+    else if (failed) Text(stringResource(R.string.task_image_invalid), color = MaterialTheme.colorScheme.error)
     selected?.let { image ->
         val label = stringResource(R.string.task_image_label, owned.indexOf(image) + 1, owner)
         AlertDialog(onDismissRequest = { selected = null }, title = { Text(label) }, text = {
