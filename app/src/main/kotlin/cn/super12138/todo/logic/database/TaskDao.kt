@@ -92,6 +92,7 @@ interface TaskDao {
             tags = if (tags == current.taskTags) current.tags else tags,
             priority = merge(previous.priority, next.priority, current.priority),
             isCompleted = merge(previous.isCompleted, next.isCompleted, current.isCompleted),
+            rolledTo = merge(previous.rolledTo, next.rolledTo, current.rolledTo),
             rollover = merge(previous.rollover, next.rollover, current.rollover),
             dueDateMillis = schedule.first, dueTimeMinutes = schedule.second, recurrence = schedule.third)
         return if (merged == current) current else saveWithRecurrence(merged)

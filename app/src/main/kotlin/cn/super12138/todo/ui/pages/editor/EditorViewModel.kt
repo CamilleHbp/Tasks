@@ -11,7 +11,6 @@ import cn.super12138.todo.logic.database.taskTags
 import cn.super12138.todo.logic.database.TaskEntity
 import cn.super12138.todo.logic.database.Subtask
 import cn.super12138.todo.logic.model.Priority
-import cn.super12138.todo.logic.withDueDate
 import cn.super12138.todo.utils.ConfettiController
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -44,6 +43,7 @@ class EditorViewModel(
         priority = Priority.fromFloat(initialTask?.priority ?: 0f),
         dueDateMillis = initialTask?.dueDateMillis,
         dueTimeMinutes = initialTask?.dueTimeMinutes,
+        rolledTo = initialTask?.rolledTo.orEmpty(),
         rollover = initialTask?.rollover ?: false,
         recurrence = cn.super12138.todo.logic.TaskRecurrence.decode(initialTask?.recurrence),
         isCompleted = initialTask?.isCompleted ?: false
@@ -185,23 +185,12 @@ class EditorViewModel(
     fun setPriority(priority: Priority) = edit { it.copy(priority = priority) }
     fun setDueDate(date: Long?) = edit {
         val time = if (date == null) null else if (it.dueDateMillis == null) uiState.value.defaultDueTimeMinutes else it.dueTimeMinutes
-        it.copy(dueDateMillis = date?.let { day -> dueTimestamp(day, time) }, dueTimeMinutes = time,
-            recurrence = it.recurrence.withDueDate(it.dueDateMillis, date))
+        it.reschedule(date, time)
     }
     fun setRollover(value: Boolean) = edit { it.copy(rollover = value) }
     fun setRecurrence(recurrence: cn.super12138.todo.logic.TaskRecurrence?) = edit { it.copy(recurrence = recurrence) }
-    fun setDueTime(minutes: Int?) = edit {
-        require(minutes == null || minutes in 0..1439)
-        it.copy(dueTimeMinutes = if (it.dueDateMillis == null) null else minutes,
-            dueDateMillis = it.dueDateMillis?.let { date -> dueTimestamp(date, minutes) })
-    }
-
-    fun setSchedule(dateMillis: Long?, minutes: Int?) = edit {
-        require(minutes == null || minutes in 0..1439)
-        val time = minutes.takeIf { dateMillis != null }
-        it.copy(dueDateMillis = dateMillis?.let { day -> dueTimestamp(day, time) },
-            dueTimeMinutes = time, recurrence = it.recurrence.withDueDate(it.dueDateMillis, dateMillis))
-    }
+    fun setDueTime(minutes: Int?) = edit { it.reschedule(it.dueDateMillis, minutes) }
+    fun setSchedule(dateMillis: Long?, minutes: Int?) = edit { it.reschedule(dateMillis, minutes) }
     fun setCompleted(completed: Boolean) = edit { it.copy(isCompleted = completed) }
 
     fun isModified(): Boolean {
@@ -211,7 +200,7 @@ class EditorViewModel(
             state.tags != initial.tags || state.category.isNotBlank() || state.priority != initial.priority ||
             state.isCompleted != initial.isCompleted || state.dueDateMillis != initial.dueDateMillis ||
             state.dueTimeMinutes != initial.dueTimeMinutes || state.subtasks != initial.subtasks ||
-            state.rollover != initial.rollover || state.subtaskDraft.isNotBlank() || state.recurrence != initial.recurrence
+            state.rolledTo != initial.rolledTo || state.rollover != initial.rollover || state.subtaskDraft.isNotBlank() || state.recurrence != initial.recurrence
     }
 
     fun showDeleteConfirmDialog() = localUiState.update { it.copy(showDeleteConfirmDialog = true) }
@@ -251,7 +240,7 @@ class EditorViewModel(
             category = if (tags == initialTask?.taskTags) initialTask.category else tags.firstOrNull().orEmpty(),
             subtasks = steps, images = state.images.filter { image -> image.step.isEmpty() || steps.any { it.id == image.step } },
             priority = state.priority.value, dueDateMillis = state.dueDateMillis, dueTimeMinutes = state.dueTimeMinutes,
-            rollover = state.rollover, recurrence = state.recurrence?.encode(), isCompleted = state.isCompleted)
+            rolledTo = state.rolledTo, rollover = state.rollover, recurrence = state.recurrence?.encode(), isCompleted = state.isCompleted)
         if (next == previous) return
         if (previous?.taskTags != tags) settingsRepository.ensureTagColors(tagRepository.tags.first() + tags)
         val saved = checkNotNull(taskRepository.saveEditorChange(previous, next))
