@@ -256,7 +256,11 @@ export function DateFields({
   const rule = task.recurrence;
   const day = today();
   const setDate = (dueDate: string) => {
-    if (dueDate === task.dueDate) return;
+    if (dueDate === task.dueDate) {
+      // Choosing Today again confirms the date without resetting a repeat anchor.
+      if (task.rolledTo) onChange({ rolledTo: undefined });
+      return;
+    }
     onChange(
       dueDate
         ? { dueDate, recurrence: rule && { ...rule, anchor: dueDate } }
@@ -1304,7 +1308,11 @@ export function TaskModal({
                     language={data.preferences.language}
                     defaultTime={data.preferences.reminderTime}
                     t={t}
-                    onChange={patch}
+                    onChange={change => patch(
+                      "dueDate" in change || "dueTime" in change || "timeZone" in change
+                        ? { ...change, rolledTo: undefined }
+                        : change
+                    )}
                   />
                 </>,
               )
@@ -1564,6 +1572,7 @@ export function BulkModal({
                   ...(rollover !== "" ? { rollover: rollover === "true" } : {}),
                   ...(dateChange
                     ? {
+                        rolledTo: undefined,
                         dueDate: draft.dueDate,
                         dueTime: draft.dueTime,
                         timeZone: draft.timeZone,
