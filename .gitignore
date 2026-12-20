@@ -40,3 +40,9 @@ native/**/obj/
 *.msix
 
 update.js
+
+# Python bytecode caches
+__pycache__/
+
+# Legacy Android release archive
+/vervetwodo-1.0-release
