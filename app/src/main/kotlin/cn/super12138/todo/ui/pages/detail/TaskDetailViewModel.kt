@@ -67,7 +67,9 @@ class TaskDetailViewModel(
 
     private fun change(transform: (TaskEntity) -> TaskEntity) = save {
         val before = state.value.task ?: return@save
-        val after = transform(before)
+        val edited = transform(before)
+        if (edited == before) return@save
+        val after = edited.copy(rolledTo = "")
         repository.saveEditorChange(before, after)
         recordEdit(before, after)
     }

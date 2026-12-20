@@ -10,3 +10,6 @@ data class Subtask(
     val isCompleted: Boolean = false,
     val id: String = UUID.randomUUID().toString()
 )
+
+/** Keep the stored sequence intact so reopening a step restores its position. */
+fun List<Subtask>.inDisplayOrder() = sortedBy { it.isCompleted }

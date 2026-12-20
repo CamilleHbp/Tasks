@@ -29,10 +29,11 @@ class ManualScheduleTest {
         assertEquals(carried.recurrence, edited.recurrence)
     }
 
-    @Test fun bulkEditsClearTheMarkerOnlyForScheduling() {
+    @Test fun bulkEditsClearTheMarkerForChangesOrExplicitScheduling() {
         val task = TaskEntity("Call", priority = 1f, dueDateMillis = carried.dueDateMillis,
             dueTimeMinutes = 600, rollover = true, rolledTo = today.toString())
-        assertEquals(task.rolledTo, BulkTaskEdit(priority = 2f).applyTo(task).rolledTo)
+        assertEquals(task.rolledTo, BulkTaskEdit(priority = 1f).applyTo(task).rolledTo)
+        assertEquals("", BulkTaskEdit(priority = 2f).applyTo(task).rolledTo)
         val edited = BulkTaskEdit(changeDueDate = true, dueDateMillis = day, dueTimeMinutes = 600).applyTo(task)
         assertEquals("", edited.rolledTo)
         assertTrue(edited.rollover)

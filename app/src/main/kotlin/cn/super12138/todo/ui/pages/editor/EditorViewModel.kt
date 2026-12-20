@@ -1,5 +1,6 @@
 package cn.super12138.todo.ui.pages.editor
 
+import cn.super12138.todo.logic.database.inDisplayOrder
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.super12138.todo.logic.SettingsRepository
@@ -156,9 +157,13 @@ class EditorViewModel(
         state.copy(subtasks = state.subtasks.map { if (it.id == id) it.copy(isCompleted = completed) else it })
     }
     fun moveSubtask(id: String, target: Int) = edit { state ->
+        val visible = state.subtasks.inDisplayOrder()
+        val destination = visible.getOrNull(target) ?: return@edit state
         val from = state.subtasks.indexOfFirst { it.id == id }
-        if (from < 0 || target !in state.subtasks.indices || from == target) state
-        else state.copy(subtasks = state.subtasks.toMutableList().apply { add(target, removeAt(from)) })
+        if (state.subtasks.getOrNull(from)?.isCompleted != destination.isCompleted) return@edit state
+        val position = state.subtasks.indexOf(destination)
+        if (from < 0 || from == position) state
+        else state.copy(subtasks = state.subtasks.toMutableList().apply { add(position, removeAt(from)) })
     }
 
     fun removeSubtask(id: String) = edit { state ->
@@ -240,7 +245,7 @@ class EditorViewModel(
             category = if (tags == initialTask?.taskTags) initialTask.category else tags.firstOrNull().orEmpty(),
             subtasks = steps, images = state.images.filter { image -> image.step.isEmpty() || steps.any { it.id == image.step } },
             priority = state.priority.value, dueDateMillis = state.dueDateMillis, dueTimeMinutes = state.dueTimeMinutes,
-            rolledTo = state.rolledTo, rollover = state.rollover, recurrence = state.recurrence?.encode(), isCompleted = state.isCompleted)
+            rolledTo = if (isModified()) "" else state.rolledTo, rollover = state.rollover, recurrence = state.recurrence?.encode(), isCompleted = state.isCompleted)
         if (next == previous) return
         if (previous?.taskTags != tags) settingsRepository.ensureTagColors(tagRepository.tags.first() + tags)
         val saved = checkNotNull(taskRepository.saveEditorChange(previous, next))

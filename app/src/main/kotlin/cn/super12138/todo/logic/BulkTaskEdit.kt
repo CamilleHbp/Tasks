@@ -23,7 +23,7 @@ data class BulkTaskEdit(
         val recurrence = if (!changeDueDate) task.recurrence else TaskRecurrence.decode(task.recurrence)
             .withDueDate(task.dueDateMillis, dueDateMillis)?.encode()
         return task.copy(tags = updatedTags, category = updatedTags.firstOrNull().orEmpty(),
-            rolledTo = if (changeDueDate) "" else task.rolledTo,
+            rolledTo = if (changeDueDate || updatedTags != task.taskTags || (priority != null && priority != task.priority)) "" else task.rolledTo,
             priority = priority ?: task.priority,
             dueDateMillis = if (changeDueDate) dueDateMillis?.let { dueTimestamp(it, dueTimeMinutes) } else task.dueDateMillis,
             dueTimeMinutes = if (changeDueDate) dueTimeMinutes.takeIf { dueDateMillis != null } else task.dueTimeMinutes,

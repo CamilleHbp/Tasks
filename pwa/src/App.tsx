@@ -1042,7 +1042,10 @@ export default function App() {
             await run((d) => {
               const changed = d.tasks
                 .filter((t) => selected.includes(t.id) && !t.deleted)
-                .map(apply);
+                .map((task) => {
+                  const edited = apply(task);
+                  return equal(edited, task) ? task : { ...edited, rolledTo: undefined };
+                });
               const staged = structuredClone(d);
               commit(
                 staged,

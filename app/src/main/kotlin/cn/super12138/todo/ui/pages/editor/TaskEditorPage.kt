@@ -1,5 +1,6 @@
 package cn.super12138.todo.ui.pages.editor
 
+import cn.super12138.todo.logic.database.inDisplayOrder
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.*
@@ -270,16 +271,18 @@ fun TaskEditorPage(
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                itemsIndexed(uiState.subtasks, key = { _, item -> item.id }) { index, item ->
-                    SortableStep(item, uiState.subtasks, index, listState, !uiState.isSaving,
+                val visibleSteps = uiState.subtasks.inDisplayOrder()
+                itemsIndexed(visibleSteps, key = { _, item -> item.id }) { index, item ->
+                    SortableStep(item, visibleSteps, index, listState, !uiState.isSaving,
                         move = viewModel::moveSubtask, onAddImage = viewModel::addImage,
                         onRemove = {
+                            val originalIndex = uiState.subtasks.indexOf(item)
                             viewModel.removeSubtask(item.id)
                             scope.launch {
                                 snackbarHostState.currentSnackbarData?.dismiss()
                                 if (snackbarHostState.showSnackbar(removedLabel, undoLabel,
                                         withDismissAction = true, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-                                    viewModel.restoreSubtask(item, index)
+                                    viewModel.restoreSubtask(item, originalIndex)
                                 }
                             }
                         }) {

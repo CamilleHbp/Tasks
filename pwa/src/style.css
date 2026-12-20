@@ -419,9 +419,11 @@ kbd {
 }
 .task-row:has(+ .rollover-boundary) {
   padding-block-end: 15px;
+  border-bottom: 0;
 }
 .task-row.rollover-boundary {
-  margin-block-start: 8px;
+  border-block-start: 2px solid color-mix(in srgb, var(--muted) 55%, transparent);
+  padding-block-start: 15px;
 }
 .task-row:last-child {
   border-bottom: 0;

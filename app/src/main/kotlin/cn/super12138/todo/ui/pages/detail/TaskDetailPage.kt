@@ -1,5 +1,6 @@
 package cn.super12138.todo.ui.pages.detail
 
+import cn.super12138.todo.logic.database.inDisplayOrder
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -245,7 +246,7 @@ private fun TaskDetailContent(
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp))
             }
         }
-        items(task.subtasks, key = { it.id }) { subtask ->
+        items(task.subtasks.inDisplayOrder(), key = { it.id }) { subtask ->
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .toggleable(value = subtask.isCompleted, enabled = enabled, role = Role.Checkbox,
                     onValueChange = { onSubtaskCompleted(subtask.id, it) })

@@ -63,6 +63,7 @@ internal fun SortableStep(
         }
         val from = current.indexOfFirst { it.id == item.id }
         val adjacent = current.getOrNull(from + direction) ?: return false
+        if (adjacent.isCompleted != item.isCompleted) return false
         val neighbor = visible.find { it.index == row.index + direction } ?: return false
         if (neighbor.key != adjacent.id || (y - (neighbor.offset + neighbor.size / 2)) * direction < 0) return false
         move(item.id, from + direction)
@@ -104,8 +105,8 @@ internal fun SortableStep(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("step-grip-$index").semantics {
                             customActions = buildList {
-                                if (enabled && index > 0) add(CustomAccessibilityAction(up) { move(item.id, index - 1); true })
-                                if (enabled && index < steps.lastIndex) add(CustomAccessibilityAction(down) { move(item.id, index + 1); true })
+                                if (enabled && steps.getOrNull(index - 1)?.isCompleted == item.isCompleted) add(CustomAccessibilityAction(up) { move(item.id, index - 1); true })
+                                if (enabled && steps.getOrNull(index + 1)?.isCompleted == item.isCompleted) add(CustomAccessibilityAction(down) { move(item.id, index + 1); true })
                             }
                         })
                 }

@@ -669,7 +669,7 @@ export function TaskModal({
   const [reading, setReading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const imageOwner = useRef("");
-  const checklist = draft.checklist;
+  const checklist = [...draft.checklist].sort((a, b) => Number(a.completed) - Number(b.completed));
   const changed = !equal(draft, opening.current) || !!stepText;
   const live = data.tasks.find((item) => item.id === task.id);
   useEffect(() => {
@@ -698,6 +698,7 @@ export function TaskModal({
         const next = { ...value, createdAt: base.createdAt, modifiedAt: base.modifiedAt, generation: base.generation,
           title: value.title === opening.current.title ? value.title :
             value.title.trim().replace(/^./u, first => first.toUpperCase()) };
+        if (value.rolledTo && !equal(value, opening.current)) next.rolledTo = undefined;
         validateTask(next);
         if (!equal(next, base)) committed.current = await onSave(next, base);
         if (desired.current === value) setError("");
@@ -817,9 +818,11 @@ export function TaskModal({
 
   function move(index: number, target: number) {
     if (index === target || !checklist[target]) return;
-    const steps = [...checklist];
-    const [item] = steps.splice(index, 1);
-    steps.splice(target, 0, item);
+    if (checklist[index].completed !== checklist[target].completed) return;
+    const steps = [...draft.checklist];
+    const position = steps.indexOf(checklist[target]);
+    const [item] = steps.splice(steps.indexOf(checklist[index]), 1);
+    steps.splice(position, 0, item);
     patch({ checklist: steps });
     requestAnimationFrame(() => form.current?.querySelectorAll(".step-grip")[target]?.scrollIntoView({ block: "nearest" }));
   }
@@ -828,7 +831,7 @@ export function TaskModal({
     return controls === checklist[i].id && <div className="step-actions">
       <button
         type="button"
-        disabled={!i}
+        disabled={checklist[i - 1]?.completed !== checklist[i].completed}
         aria-label={t("moveUp")}
         onClick={() => move(i, i - 1)}
       >
@@ -836,7 +839,7 @@ export function TaskModal({
       </button>
       <button
         type="button"
-        disabled={i === draft.checklist.length - 1}
+        disabled={checklist[i + 1]?.completed !== checklist[i].completed}
         aria-label={t("moveDown")}
         onClick={() => move(i, i + 1)}
       >
@@ -1156,7 +1159,7 @@ export function TaskModal({
                 "checklist",
                 <>
                   <div className="steps">
-                    {draft.checklist.map((s, i) => (
+                    {checklist.map((s, i) => (
                       <div className="step-row" key={s.id}><div className="step">
                         {grip(i)}
                         <div className="step-field">
@@ -1207,7 +1210,7 @@ export function TaskModal({
               )
             ) : (
               <>
-                {draft.checklist.map((s, i) => (
+                {checklist.map((s, i) => (
                   <div className="step-row" key={s.id}><div className="inline-step">
                     {grip(i)}
                     <label className="step-check">

@@ -153,7 +153,7 @@ interface TaskDao {
         }
     }
 
-    @Query("UPDATE ${Constants.DB_TABLE_NAME} SET subtasks = :subtasks WHERE id = :taskId AND sync_deleted = 0")
+    @Query("UPDATE ${Constants.DB_TABLE_NAME} SET subtasks = :subtasks, rolled_to = '' WHERE id = :taskId AND sync_deleted = 0")
     suspend fun updateSubtasksRow(taskId: Int, subtasks: List<Subtask>)
 
     @Transaction
